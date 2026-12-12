@@ -1,0 +1,46 @@
+name: cq_proto
+description: Clinic IQ — نموذج اتجاهات الهويّة (شاشات للتصوير فقط، ليس كود التطبيق).
+publish_to: none
+environment:
+  sdk: ^3.8.0
+dependencies:
+  flutter:
+    sdk: flutter
+  phosphor_flutter: ^2.1.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  fonts:
+    - family: Vazirmatn
+      fonts:
+        - asset: fonts/Vazirmatn-Regular.ttf
+        - asset: fonts/Vazirmatn-Medium.ttf
+          weight: 500
+        - asset: fonts/Vazirmatn-Bold.ttf
+          weight: 700
+        - asset: fonts/Vazirmatn-ExtraBold.ttf
+          weight: 800
+        - asset: fonts/Vazirmatn-Black.ttf
+          weight: 900
+    - family: Zain
+      fonts:
+        - asset: fonts/Zain-Regular.ttf
+        - asset: fonts/Zain-Bold.ttf
+          weight: 700
+        - asset: fonts/Zain-ExtraBold.ttf
+          weight: 800
+    - family: Noto Kufi Arabic
+      fonts:
+        - asset: fonts/NotoKufiArabic-Regular.ttf
+        - asset: fonts/NotoKufiArabic-Medium.ttf
+          weight: 500
+        - asset: fonts/NotoKufiArabic-Bold.ttf
+          weight: 700
+    - family: Noto Sans Arabic
+      fonts:
+        - asset: fonts/NotoSansArabic-Regular.ttf
+        - asset: fonts/NotoSansArabic-Medium.ttf
+          weight: 500
+        - asset: fonts/NotoSansArabic-Bold.ttf
+          weight: 700
