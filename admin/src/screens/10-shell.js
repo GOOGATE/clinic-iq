@@ -30,6 +30,8 @@ function Login() {
       ${btn(t('langSwitch'), { a: 'lang', kind: 'ghost', sm: true, ico: 'translate' })}${btn('', { a: 'theme', kind: 'ghost', sm: true, ico: S.theme === 'dark' ? 'sun' : 'moon', title: t(S.theme === 'dark' ? 'themeLight' : 'themeDark') })}</header>
       <div class="li-body${FR.step ? ' anim' : ''}">${form}</div><footer class="li-foot">${ic('info', 16)}<span>${t('liDemo')}</span></footer></section></main>`;
 }
+// علم جلسة العرض — التخزين قد يكون مغلقاً (إطار معزول): نكمل بلا حفظ
+const sess = v => { try { if (v === undefined) return sessionStorage.getItem('cq.demo-session'); v ? sessionStorage.setItem('cq.demo-session', '1') : sessionStorage.removeItem('cq.demo-session'); } catch { return null; } };
 let liTimer = 0;
 const liTick = () => { clearInterval(liTimer); S.login.left = 30; liTimer = setInterval(() => { if (--S.login.left <= 0) clearInterval(liTimer); if (!S.authed && S.login.step === 'code') render(); }, 1000); };
 Object.assign(A, {
@@ -50,11 +52,11 @@ Object.assign(A, {
     l.busy = false;
     if (!/^\d{6}$/.test(l.code)) { l.err = t('liCodeBad'); l.code = ''; FR.step = 1; return render(); }
     clearInterval(liTimer); Object.assign(l, { step: 'phone', code: '', phone: '', err: '' });
-    S.authed = true; S.page = 'home'; FR.page = 1; sessionStorage.setItem('cq.demo-session', '1'); api.audit('auth.login', 'سجّل الدخول'); render();
+    S.authed = true; S.page = 'home'; FR.page = 1; sess(true); api.audit('auth.login', 'سجّل الدخول'); render();
   },
   liBack() { clearInterval(liTimer); Object.assign(S.login, { step: 'phone', code: '', err: '' }); FR.step = 1; render(); },
   liResend() { liTick(); toast(t('liResent'), 'info'); render(); },
-  signOut() { S.menu = null; askConfirm({ title: t('signOutQ'), ok: t('signOut'), ico: 'sign-out', fn: () => { sessionStorage.removeItem('cq.demo-session'); S.authed = false; S.drawer = S.modal = null; fresh('', true); for (const k in TB) delete TB[k]; toast(t('signedOut'), 'info'); } }); },
+  signOut() { S.menu = null; askConfirm({ title: t('signOutQ'), ok: t('signOut'), ico: 'sign-out', fn: () => { sess(false); S.authed = false; S.drawer = S.modal = null; fresh('', true); for (const k in TB) delete TB[k]; toast(t('signedOut'), 'info'); } }); },
 });
 // خانات الرمز: رقم واحد لكل خانة، التنقّل تلقائي، واللصق يملأ الكل ويرسل
 document.addEventListener('input', e => {
@@ -107,4 +109,4 @@ Object.assign(A, {
 });
 // الإقلاع: مع خادم حقيقي تُستأنف الجلسة بالكوكي (GET /v1/me)؛ هنا علم في sessionStorage للعرض فقط. ?demo&page=… للتصوير الآلي.
 // DEMO (في data.js) هو البوّابة الوحيدة لكل هذا؛ البناء بـ--release يرفض وجوده.
-function boot() { if (DEMO && (QS.has('demo') || sessionStorage.getItem('cq.demo-session'))) S.authed = true; const p = QS.get('page'); if (p && Object.hasOwn(PAGES, p)) S.page = p; render(); }
+function boot() { if (DEMO && (QS.has('demo') || sess())) S.authed = true; const p = QS.get('page'); if (p && Object.hasOwn(PAGES, p)) S.page = p; render(); }
