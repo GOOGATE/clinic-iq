@@ -11,8 +11,9 @@ html.dark .tk { filter: drop-shadow(0 22px 30px rgba(0, 0, 0, .5)); }
 .tk-stub > span { font-size: 13.5px; font-weight: 700; opacity: .85; } .tk-stub > b { font-size: 30px; font-weight: 900; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tk-stub small { font-size: 12.5px; font-weight: 600; opacity: .8; }
 .tk-perf { border-top: 2.5px dashed rgba(20, 25, 58, .4); margin-inline: -6px; }
 .tk-foot { display: flex; align-items: center; gap: 22px; min-height: 30px; flex-wrap: wrap; } .tk-cap { font-weight: 700; font-size: 13.5px; opacity: .85; } .tk-out { font-size: 13px; font-weight: 600; opacity: .9; }
-.tk-steps { flex: 1; display: flex; align-items: center; min-width: 320px; } .tk-steps li { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; position: relative; opacity: .6; } .tk-steps li.on { opacity: 1; }
+.tk-steps { flex: 1; display: flex; align-items: center; min-width: 320px; } .tk-steps li { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; position: relative; opacity: .76; } .tk-steps li.on { opacity: 1; }
 .tk-steps li + li::before { content: ""; flex: 1; height: 2px; background: rgba(20, 25, 58, .3); margin-inline: 4px 10px; min-width: 12px; } .tk-steps i { width: 11px; height: 11px; border-radius: 3px; background: rgba(20, 25, 58, .35); flex: none; } .tk-steps li.on i { background: #14193A; }
+.tk-steps li span { white-space: nowrap; }
 .tk-steps b { background: rgba(20, 25, 58, .13); padding: 0 8px; border-radius: 20px; font-size: 12.5px; }
 .kpi { padding: 16px 20px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; } .kpi header { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--ink2); font-weight: 700; font-size: 13.5px; min-height: 24px; }
 .k-val { font-size: 30px; font-weight: 900; line-height: 1.3; white-space: nowrap; } .k-val .cur { font-size: 14px; } .kpi footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; color: var(--ink3); min-height: 34px; } .kpi footer small { line-height: 1.5; }

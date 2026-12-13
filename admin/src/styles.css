@@ -68,7 +68,7 @@ html:not(.dark) :focus-visible { outline-color: var(--ink); box-shadow: 0 0 0 5p
 .hint { font-size: 12.5px; color: var(--ink3); } .err-msg { font-size: 12.5px; color: var(--bad); font-weight: 600; }
 .input, .select { width: 100%; height: 44px; padding: 0 14px; border-radius: var(--r-ctl); background: var(--field); border: 1px solid var(--line2); color: var(--ink); transition: border-color .15s, box-shadow .15s; min-width: 0; }
 textarea.input { height: auto; padding: 11px 14px; resize: vertical; line-height: 1.7; }
-.input::placeholder { color: var(--ink3); opacity: .85; } .input:hover, .select:hover { border-color: var(--ink3); }
+.input::placeholder { color: var(--ink3); opacity: 1; } .input:hover, .select:hover { border-color: var(--ink3); }
 .input:focus, .select:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px var(--tint); } html.dark .input:focus, html.dark .select:focus { border-color: var(--accent); }
 .has-err .input, .has-err .select { border-color: var(--bad); }
 .input.sm, .select.sm { height: 36px; padding: 0 10px; font-size: 13px; border-radius: 11px; }
@@ -153,7 +153,7 @@ kbd { font: inherit; font-size: 11.5px; font-weight: 700; padding: 2px 7px; bord
 /* ------------------------------------------------ الرسوم */
 .ch { width: 100%; height: auto; display: block; overflow: visible; } .ch-grid { stroke: var(--line); stroke-width: 1; } .ch-ax { font-size: 11px; fill: var(--ink3); font-family: inherit; }
 .ch .c0 { fill: var(--line2); } .ch .c1 { fill: var(--primary); } html.dark .ch .c1 { fill: var(--accent); } .ch-col:hover .c0 { fill: var(--ink3); } .ch.money .c0 { fill: var(--accent); } .ch.money .ch-col:hover .c0 { fill: var(--accent-ink); }
-.ch-ln { fill: none; stroke: var(--primary); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } html.dark .ch-ln { stroke: var(--accent); } .ch-ln.l2 { stroke: var(--ok); stroke-width: 2; } .ch-ln.l3 { stroke: var(--bad); stroke-width: 2; stroke-dasharray: 4 5; }
+.ch-ln { fill: none; stroke: var(--primary); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } html.dark .ch-ln:not(.l2):not(.l3) { stroke: var(--accent); } .ch-ln.l2 { stroke: var(--ok); stroke-width: 2; } .ch-ln.l3 { stroke: var(--bad); stroke-width: 2; stroke-dasharray: 4 5; }
 .ch-fill { fill: var(--tint); stroke: none; } .ch-pt circle { fill: var(--card); stroke: var(--primary); stroke-width: 2.5; opacity: 0; transition: opacity .12s; } html.dark .ch-pt circle { stroke: var(--accent); } .ch-pt:hover circle { opacity: 1; }
 .legend { display: flex; flex-direction: column; gap: 8px; } .legend li { display: flex; align-items: center; gap: 9px; font-size: 13px; } .legend span { flex: 1; color: var(--ink2); } i.lg { width: 11px; height: 11px; border-radius: 3px; flex: none; }  /* i.lg لا .lg: نافذة بحجم lg تحمل الصنف نفسه */
 .legend.row { flex-direction: row; flex-wrap: wrap; gap: 6px 18px; } .legend.row span { flex: none; }
