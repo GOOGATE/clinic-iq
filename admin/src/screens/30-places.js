@@ -41,8 +41,8 @@ const PLACES_TB = () => ({
     { h: t('cFee'), sort: 'fee', cls: 'nowrap', cell: p => (p.fee == null ? `<span class="sub">${t('feeLab')}</span>` : iqd(p.fee)), x: p => p.fee ?? '' },
     { h: t('cRate'), sort: 'rate', cls: 'nowrap', cell: p => stars(p.rate, p.votes), x: p => p.rate },
     { h: t('cMonth'), sort: 'month', cls: 'end', cell: p => `<b class="num">${fmt(p.month)}</b>`, x: p => p.month },
-    { h: t('cState'), sort: 'on', cls: 'nowrap', cell: p => `<span class="sw-cell">${sw(p.on, 'placeToggle', `data-id="${p.id}"`, `${t('pfShow')} — ${p.name}`)}<small class="${p.on ? 'on' : ''}">${t(p.on ? 'plShown' : 'plHidden')}</small></span>`, x: p => t(p.on ? 'plOn' : 'plOff') },
-    { h: t('cActs'), cls: 'acts', cell: p => btn('', { a: 'placeAccounts', kind: 'ghost', sm: true, ico: 'users-three', attrs: `data-id="${p.id}"`, title: `${t('plAccounts')} — ${p.name}` }) + btn('', { a: 'placeEdit', kind: 'ghost', sm: true, ico: 'pencil-simple', attrs: `data-id="${p.id}"`, title: `${t('edit')} — ${p.name}` }) },
+    { h: t('cState'), sort: 'on', cls: 'nowrap', cell: p => `<span class="sw-cell">${sw(p.on, 'placeToggle', `data-id="${esc(p.id)}"`, `${t('pfShow')} — ${p.name}`)}<small class="${p.on ? 'on' : ''}">${t(p.on ? 'plShown' : 'plHidden')}</small></span>`, x: p => t(p.on ? 'plOn' : 'plOff') },
+    { h: t('cActs'), cls: 'acts', cell: p => btn('', { a: 'placeAccounts', kind: 'ghost', sm: true, ico: 'users-three', attrs: `data-id="${esc(p.id)}"`, title: `${t('plAccounts')} — ${p.name}` }) + btn('', { a: 'placeEdit', kind: 'ghost', sm: true, ico: 'pencil-simple', attrs: `data-id="${esc(p.id)}"`, title: `${t('edit')} — ${p.name}` }) },
   ],
 });
 PAGES.places = () => {
@@ -132,16 +132,16 @@ DRAWERS.accounts = dr => {
   const roles = [[p.type === 'lab' ? 'lab_manager' : 'doctor', t('role.' + (p.type === 'lab' ? 'lab_manager' : 'doctor'))], ['reception', t('role.reception')]];
   const list = failed(key) ? errBox('retry', `data-id="${key}"`) : !res ? `<div class="ac-list">${`<div class="ac">${sk('60%', 16)}${sk('40%')}</div>`.repeat(3)}</div>` : !res.rows.length ? empty('users-three', t('acNone')) :
     `<ul class="ac-list">${res.rows.map(a => `<li class="ac${a.on ? '' : ' off'}"><div class="ac-top">${avatar(a.name)}<span class="grow who"><span><b>${esc(a.name)}</b><small>${t('role.' + a.role)} · ${ltr(a.phone)}</small></span></span>${st(a.on ? 'ok' : 'mute', t(a.on ? 'acOn' : 'acOff'))}</div>
-      <div class="ac-bot"><small>${a.last ? esc(t('acLast', rel(a.last))) : t('acNever')}</small><span class="grow"></span>${btn(t('acReset'), { a: 'accReset', kind: 'ghost', sm: true, ico: 'key', attrs: `data-id="${a.id}"` })}${btn(t(a.on ? 'acStop' : 'acStart'), { a: 'accToggle', kind: 'ghost', sm: true, ico: a.on ? 'prohibit' : 'check-circle', attrs: `data-id="${a.id}"` })}</div></li>`).join('')}</ul>`;
+      <div class="ac-bot"><small>${a.last ? esc(t('acLast', rel(a.last))) : t('acNever')}</small><span class="grow"></span>${btn(t('acReset'), { a: 'accReset', kind: 'ghost', sm: true, ico: 'key', attrs: `data-id="${esc(a.id)}"` })}${btn(t(a.on ? 'acStop' : 'acStart'), { a: 'accToggle', kind: 'ghost', sm: true, ico: a.on ? 'prohibit' : 'check-circle', attrs: `data-id="${esc(a.id)}"` })}</div></li>`).join('')}</ul>`;
   const form = f.open ? `<div class="ac-form card"><div class="grid g2">${field(t('acRole'), seg('f.acc.role', roles, { label: t('acRole') }))}<span></span>${field(t('acName'), inp('f.acc.name', { attrs: 'maxlength="60"' }), { req: true, err: f.err.name })}${field(t('acPhone'), inp('f.acc.phone', { ph: '0770 000 0000', attrs: 'dir="ltr" inputmode="tel" maxlength="13"' }), { req: true, err: f.err.phone })}</div>
-      <div class="ac-form-foot">${btn(t('cancel'), { a: 'accFormOff', sm: true })}${btn(t('acCreate'), { a: 'accCreate', kind: 'primary', sm: true, ico: 'check', attrs: `data-id="${dr.id}"` })}</div></div>` : `<div>${btn(t('acAdd'), { a: 'accFormOn', ico: 'plus' })}</div>`;
+      <div class="ac-form-foot">${btn(t('cancel'), { a: 'accFormOff', sm: true })}${btn(t('acCreate'), { a: 'accCreate', kind: 'primary', sm: true, ico: 'check', attrs: `data-id="${esc(dr.id)}"` })}</div></div>` : `<div>${btn(t('acAdd'), { a: 'accFormOn', ico: 'plus' })}</div>`;
   return { title: t('acT', p.name), sub: esc(t('acS')), body: form + list };
 };
 const accRow = id => DB.accounts.find(a => a.id === +id);
 Object.assign(A, {
   accFormOn() { S.f.acc.open = true; render(); document.querySelector('[data-k="f.acc.name"]')?.focus(); }, accFormOff() { S.f.acc.open = false; S.f.acc.err = {}; render(); },
   async accCreate(d) {
-    const f = S.f.acc, e = (f.err = {}); if (f.name.trim().length < 3) e.name = t('eOwner'); if (!/^07\d{9}$/.test(f.phone.replace(/\s/g, ''))) e.phone = t('ePhone'); if (Object.keys(e).length) return render();
+    const f = S.f.acc, e = (f.err = {}); if (!['doctor', 'lab_manager', 'reception'].includes(f.role)) return; if (f.name.trim().length < 3) e.name = t('eOwner'); if (!/^07\d{9}$/.test(f.phone.replace(/\s/g, ''))) e.phone = t('ePhone'); if (Object.keys(e).length) return render();
     try { await api.create('accounts', { place: +d.id, role: f.role, name: f.name.trim(), phone: f.phone.trim(), on: true, last: null }); api.audit('account.create', t('act.account.create'), `${f.name.trim()} — ${DB.byId[d.id].name}`); Object.assign(f, { open: false, name: '', phone: '' }); fresh('acc:'); toast(t('acCreated')); render(); } catch { toast(t('loadFail'), 'err'); }
   },
   accToggle(d) { const a = accRow(d.id), stop = a.on; askConfirm({ title: t(stop ? 'acStopQ' : 'plOnQ', a.name), body: stop ? t('acStopP') : '', ok: t(stop ? 'acStop' : 'acStart'), danger: stop, ico: stop ? 'prohibit' : 'check-circle', why: stop, fn: async why => { try { await api.patch('accounts', a.id, { on: !stop }); api.audit(stop ? 'account.disable' : 'account.enable', t(stop ? 'act.account.disable' : 'act.account.enable'), a.name + (why ? ` — ${why}` : '')); fresh('acc:'); toast(t(stop ? 'acStopped' : 'acStarted')); } catch { toast(t('loadFail'), 'err'); } } }); },

@@ -1,5 +1,5 @@
 /* ============ xlsx.js — كاتب Excel بلا مكتبة ============
-   الجزء السفلي (CRC-32 + ZIP بمدخلات مخزَّنة + xlEsc + xlCol) مأخوذ بحرفه من موقع المالك (93-xlsx.js).
+   الجزء السفلي (CRC-32 + ZIP بمدخلات مخزَّنة + xlEsc + xlCol) مأخوذ من موقع المالك (93-xlsx.js)؛ زِيد على xlEsc حذف U+FFFE/FFFF.
    فوقه كاتب مصنّف مبسَّط بهويّتنا: رأس كحلي، صفوف متناوبة، اتجاه RTL للعربية، رأس مجمَّد، فلتر، أرقام حقيقية. */
 const XL_CRC = (() => { const tb = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; tb[n] = c >>> 0; } return tb; })();
 const xlCrc = b => { let c = ~0; for (let i = 0; i < b.length; i++) c = XL_CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
@@ -22,7 +22,7 @@ function xlZip(files) {
   for (const a of all) { buf.set(a, p); p += a.length; }
   return buf;
 }
-const xlEsc = s => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const xlEsc = s => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const xlCol = i => (i >= 26 ? xlCol(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + (i % 26));
 const XL_NS = 'http://schemas.openxmlformats.org/', XL_REL = XL_NS + 'officeDocument/2006/relationships';
 /** sheets: [{ name, title?, head: [..], rows: [[..]] }] → Uint8Array (xlsx). الأرقام تُكتب أرقاماً، وما عداها نصّاً. */

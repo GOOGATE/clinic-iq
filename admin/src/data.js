@@ -2,7 +2,10 @@
    كل ما هنا مختلَق: الأسماء مركَّبة عشوائياً، والهواتف بصيغة 0770 000 00NN لا تخصّ أحداً.
    الواجهة لا تقرأ DB مباشرةً: تمرّ كلّها عبر api.* (وعود بصفحات من «الخادم») — فعند الربط يُستبدل جسم api وحده بطلبات /v1.
    لا بيانات طبية هنا إطلاقاً: الأدمن لا يراها، والخادم الحقيقي هو من يمنعها. */
-const NOW = (() => { const q = new URLSearchParams(location.search).get('now'); return q ? new Date(q + 'T13:20:00+03:00') : new Date(); })();
+// نسخة العرض: بلا خادم. ما دام DEMO صحيحاً فالدخول شكلي والبيانات مختلَقة — `node tools/build.mjs --release` يرفض البناء حتى يُحذف هذا الملف ويُربط /v1.
+const DEMO = true;
+const ME = { name: 'كوكا', role: 'admin' };   // عند الربط: من GET /v1/me
+const NOW = (() => { const q = new URLSearchParams(location.search).get('now'), d = q && /^\d{4}-\d\d-\d\d$/.test(q) ? new Date(q + 'T13:20:00+03:00') : null; return d && !isNaN(d) ? d : new Date(); })();
 const DAY = 864e5, T0 = Date.now();
 // «الآن» المتحرّك: مع ?now= يبقى الوقت متقدّماً من اللحظة المثبَّتة (فيظهر ما يُسجَّل الآن أولاً في السجلّ)
 const nowLive = () => new Date(+NOW + Date.now() - T0);
@@ -149,7 +152,7 @@ const DB = (() => {
   const log = [];
   for (let i = 0; i < 1400; i++) {
     const a = pick(acts), p = pick(places);
-    log.push({ id: 90000 - i, at: ago(Math.pow(r(), 1.7) * 90), actor: 'كوكا', role: 'admin', action: a[0], label: a[1],
+    log.push({ id: 90000 - i, at: ago(Math.pow(r(), 1.7) * 90), actor: ME.name, role: ME.role, action: a[0], label: a[1],
       target: a[0].startsWith('auth') || a[0].startsWith('settings') || a[0].startsWith('report') ? '' : a[0].startsWith('ticket') ? `بلاغ ${pick(tickets).id}` : p.name, ok: r() > .02 });
   }
   log.sort((a, b) => b.at - a.at);
@@ -202,7 +205,7 @@ const api = (() => {
     get: (kind, id) => wait(T[kind].src().find(x => x.id === +id) || null, 90),
     patch: (kind, id, fields) => { const row = T[kind].src().find(x => x.id === +id); if (row) Object.assign(row, fields); return wait(row, 220); },
     create: (kind, row) => { const src = T[kind].src(); row.id = Math.max(0, ...src.map(x => x.id)) + 1; src.unshift(row); if (kind === 'places') DB.byId[row.id] = row; return wait(row, 260); },
-    audit: (action, label, target = '') => { DB.log.unshift({ id: DB.log[0].id + 1, at: nowLive(), actor: 'كوكا', role: 'admin', action, label, target, ok: true }); },
+    audit: (action, label, target = '') => { DB.log.unshift({ id: DB.log[0].id + 1, at: nowLive(), actor: ME.name, role: ME.role, action, label, target, ok: true }); },
     // أرقام اللوحة والتقارير — تُحسب في «الخادم»، والواجهة تستلم المجاميع فقط
     stats({ from, to, gov = '', place = '' } = {}) {
       const a = from ? startOf(new Date(from + 'T12:00:00+03:00')) : startOf(NOW, -29), b = to ? startOf(new Date(to + 'T12:00:00+03:00'), 1) : startOf(NOW, 1);

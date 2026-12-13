@@ -29,7 +29,12 @@ const NAV = [];                // تملؤه الشاشات: { id, ico, group, c
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ar = () => S.lang === 'ar';
 // نصّ الواجهة باللغة الحالية؛ والأرقام المكتوبة داخل النصّ نفسه («آخر 30 يوماً») تتبع نظام الأرقام
-const t = (k, ...a) => { const v = T[k]; let s = v ? v[ar() ? 1 : 0] : k; if (ar() && S.digits !== 'latn') s = s.replace(/\d/g, c => '٠١٢٣٤٥٦٧٨٩'[c]); a.forEach((x, i) => { s = s.replace(/\{[0-9٠-٩]\}/, x); }); return s; };
+const t = (k, ...a) => {
+  const v = Object.hasOwn(T, k) ? T[k] : null; if (!v) return esc(k);   // مفتاح مجهول (قد يأتي من بيانات): يُرسم نصّاً مهرَّباً
+  let s = v[ar() ? 1 : 0]; if (ar() && S.digits !== 'latn') s = s.replace(/\d/g, c => '٠١٢٣٤٥٦٧٨٩'[c]);
+  // مرور واحد بدالّة: قيمة فيها «$&» أو «{1}» لا تُفسَّر
+  return a.length ? s.replace(/\{([0-9٠-٩])\}/g, (all, i) => { const n = '٠١٢٣٤٥٦٧٨٩'.indexOf(i) >= 0 ? '٠١٢٣٤٥٦٧٨٩'.indexOf(i) : +i; return n < a.length ? a[n] : all; }) : s;
+};
 const L = o => (o ? (ar() ? o.ar : o.en || o.ar) : '');
 const getPath = (o, p) => p.split('.').reduce((x, k) => (x == null ? x : x[k]), o);
 const setPath = (o, p, v) => { const ks = p.split('.'), last = ks.pop(); ks.reduce((x, k) => (x[k] ??= {}), o)[last] = v; };
@@ -164,7 +169,7 @@ function table(id, def) {
   if (c.err) body = `<tr class="tb-msg"><td colspan="${n}">${errBox('tbRetry', `data-id="${id}"`)}</td></tr>`;
   else if (!res) body = Array.from({ length: 8 }, (_, i) => `<tr class="tb-sk"><td colspan="${n}">${sk(`${92 - (i % 4) * 11}%`, 16)}</td></tr>`).join('');
   else if (!res.rows.length) body = `<tr class="tb-msg"><td colspan="${n}">${active ? empty('funnel-x', t('noMatch'), t('noMatchP'), btn(t('clear'), { a: 'tbClear', ico: 'x', attrs: `data-id="${id}"` })) : empty(def.empty?.[0] || 'tray', def.empty?.[1] || t('nothing'), def.empty?.[2] || '')}</td></tr>`;
-  else body = res.rows.map(r => `<tr ${def.rowA ? `class="row-a" tabindex="0" data-a="${def.rowA}" data-id="${r.id}"` : ''}>${def.cols.map(col => `<td class="${col.cls || ''}">${col.cell(r)}</td>`).join('')}</tr>`).join('');
+  else body = res.rows.map(r => `<tr ${def.rowA ? `class="row-a" tabindex="0" data-a="${def.rowA}" data-id="${esc(r.id)}"` : ''}>${def.cols.map(col => `<td class="${col.cls || ''}">${col.cell(r)}</td>`).join('')}</tr>`).join('');
   const total = res?.total ?? 0, pages = Math.max(1, Math.ceil(total / s.size)), a = (s.page - 1) * s.size + 1, b = Math.min(total, s.page * s.size);
   const nums = pages <= 7 ? Array.from({ length: pages }, (_, i) => i + 1) : [...new Set([1, 2, s.page - 1, s.page, s.page + 1, pages - 1, pages].filter(x => x >= 1 && x <= pages))].sort((x, y) => x - y);
   const pager = nums.map((x, i) => `${i && x - nums[i - 1] > 1 ? '<span class="dots">…</span>' : ''}<button type="button" class="${x === s.page ? 'on' : ''}" ${x === s.page ? 'aria-current="page"' : ''} data-a="tbPage" data-id="${id}" data-v="${x}"><span class="num">${fmt(x)}</span></button>`).join('');
@@ -191,8 +196,8 @@ Object.assign(A, {
     } catch { toast(t('loadFail'), 'err'); }
   },
 });
-// CSV بحماية من حقن المعادلات (مأخوذة من المصدر): خليّة تبدأ بـ= + - @ تُسبَق بفاصلة عليا
-const csvOf = (headRow, rows) => '﻿' + [headRow, ...rows].map(r => r.map(v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }).join(',')).join('\r\n');
+// CSV بحماية من حقن المعادلات (مأخوذة من المصدر): خليّة نصّية تبدأ بـ= + - @ تُسبَق بفاصلة عليا (الأرقام تبقى أرقاماً)
+const csvOf = (headRow, rows) => '﻿' + [headRow, ...rows].map(r => r.map(v => { let s = String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }).join(',')).join('\r\n');
 function saveFile(name, data, type) { const url = URL.createObjectURL(new Blob([data], { type })), a = document.createElement('a'); a.href = url; a.download = name.replace(/[^\w.\-]/g, '_'); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); }
 
 /* ---------------------------------------------------------------- الطباعة / PDF — طريقة المصدر: #print-root + حوار الطباعة (نصّ متّجه، العربية سليمة، لا يكسر CSP) */
@@ -248,7 +253,7 @@ Object.assign(A, {
   close() { closeTop(); },
   async confirmYes() { const c = S.confirm; if (!c || c.busy) return; c.busy = true; render(); try { await c.fn?.(c.reason.trim()); } finally { if (S.confirm === c) S.confirm = null; render(); } },
   set(d) { let v = d.v; if (d.num != null) v = +v; if (d.bool != null) v = v === 'true'; setPath(S, d.p, v); if (d.p.startsWith('f.') && S.modal) S.modal.dirty = true; if (['lang', 'theme', 'fs', 'digits'].includes(d.p)) store.set(d.p, v); if (d.p.startsWith('tb.')) S.tb[d.p.split('.')[1]].page = 1; render(); },
-  go(d) { if (!PAGES[d.v]) return; S.page = d.v; S.menu = S.palette = S.drawer = null; FR.page = 1; if (d.tab) setPath(S, d.tab, d.tv); render(); $('#main')?.focus({ preventScroll: true }); },
+  go(d) { if (!Object.hasOwn(PAGES, d.v)) return; S.page = d.v; S.menu = S.palette = S.drawer = null; FR.page = 1; if (d.tab) setPath(S, d.tab, d.tv); render(); $('#main')?.focus({ preventScroll: true }); },
   theme() { S.theme = S.theme === 'dark' ? 'light' : 'dark'; store.set('theme', S.theme); render(); },
   lang() { S.lang = ar() ? 'en' : 'ar'; store.set('lang', S.lang); fresh(); render(); },
 });
@@ -278,11 +283,14 @@ function render() {
   AFTER.forEach(fn => fn()); FR = {};
 }
 
+// الفعل يُنفَّذ فقط إن كان مسجَّلاً في A نفسه (لا constructor ولا __proto__)
+const act = (name, el, e) => (Object.hasOwn(A, name) ? A[name](el.dataset, el, e) : undefined);
+
 /* ---------------------------------------------------------------- الأحداث — ثلاثة مستمعين مفوَّضين على document (كما في المصدر) */
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]');
   if (S.menu && !e.target.closest('.menu') && !e.target.closest('[data-a="menu"]')) { S.menu = null; if (!el) return render(); }
-  if (el) { if (el.disabled || el.getAttribute('aria-disabled') === 'true') return; if (el.tagName === 'A') e.preventDefault(); return A[el.dataset.a]?.(el.dataset, el, e); }
+  if (el) { if (el.disabled || el.getAttribute('aria-disabled') === 'true') return; if (el.tagName === 'A') e.preventDefault(); return act(el.dataset.a, el, e); }
   const ov = e.target.closest('[data-ov]'); if (ov && e.target === ov) closeTop();
 });
 document.addEventListener('input', e => {
@@ -293,7 +301,7 @@ document.addEventListener('input', e => {
   setPath(S, el.dataset.in, v);
   const p = el.dataset.in; if (p.startsWith('tb.') && !p.endsWith('.page')) S.tb[p.split('.')[1]].page = 1;
   if (p.startsWith('f.') && S.modal) S.modal.dirty = true;
-  if (el.dataset.then) A[el.dataset.then]?.(el.dataset, el, e);
+  if (el.dataset.then) act(el.dataset.then, el, e);
   render();
 });
 document.addEventListener('keydown', e => {
@@ -301,7 +309,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (closeTop()) e.preventDefault(); return; }
   if (S.palette && ['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) { e.preventDefault(); return A.palKey({ v: e.key }); }
   if (e.key === 'Enter' || e.key === ' ') { const row = e.target.closest?.('tr.row-a'); if (row && e.target === row) { e.preventDefault(); return row.click(); } }
-  if (e.key === 'Enter') { const en = e.target.closest?.('[data-enter]'); if (en && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); return A[en.dataset.enter]?.(en.dataset, en, e); } }
+  if (e.key === 'Enter') { const en = e.target.closest?.('[data-enter]'); if (en && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); return act(en.dataset.enter, en, e); } }
   // حبس التركيز داخل أعلى نافذة (ناقص في المصدر)
   if (e.key === 'Tab') {
     const top = [...document.querySelectorAll('#ov .overlay')].pop(); if (!top) return;

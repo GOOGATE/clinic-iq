@@ -75,7 +75,7 @@ function Shell() {
   return `<a class="skip" href="#main" data-a="skip">${t('skip')}</a>
   <aside class="side glass"><div class="side-top"><span class="brand">${brandMark(38)}<span><b>${t('brand')}</b><small>${t('brandSub')}</small></span></span></div>
     <nav class="side-nav" aria-label="${esc(t('mainNav'))}" data-sk="nav">${NAV_GROUPS.map(([g, ids]) => `${g ? `<h2 class="side-label">${t(g)}</h2>` : ''}<ul>${ids.filter(id => PAGES[id]).map(id => `<li>${item(id)}</li>`).join('')}</ul>`).join('')}</nav>
-    <button type="button" class="su" data-a="menu" aria-haspopup="menu" aria-expanded="${!!S.menu}">${avatar('ك')}<span><b>كوكا</b><small>${t('owner')} · GOOGA</small></span>${ic('caret-up-down', 16)}</button></aside>
+    <button type="button" class="su" data-a="menu" aria-haspopup="menu" aria-expanded="${!!S.menu}">${avatar(ME.name)}<span><b>${esc(ME.name)}</b><small>${t('owner')} · GOOGA</small></span>${ic('caret-up-down', 16)}</button></aside>
   <div class="stage"><header class="topline glass"><div class="crumbs"><span>${t('brand')}</span>${ic(ar() ? 'caret-left' : 'caret-right', 12)}<b>${t('nav.' + S.page)}</b></div>
       <button type="button" class="search-trigger" data-a="palette">${ic('magnifying-glass', 18)}<span>${t('searchAll')}</span><kbd>Ctrl K</kbd></button>
       <div class="tb-right"><span class="demo-pill" title="${esc(t('demoOnly'))}">${ic('flask', 14)}<span>${t('demoOnly')}</span></span><span class="today">${esc(dWeek(NOW))}</span>
@@ -106,4 +106,5 @@ Object.assign(A, {
   skip() { $('#main')?.focus(); },
 });
 // الإقلاع: مع خادم حقيقي تُستأنف الجلسة بالكوكي (GET /v1/me)؛ هنا علم في sessionStorage للعرض فقط. ?demo&page=… للتصوير الآلي.
-function boot() { if (QS.has('demo') || sessionStorage.getItem('cq.demo-session')) S.authed = true; const p = QS.get('page'); if (p && PAGES[p]) S.page = p; render(); }
+// DEMO (في data.js) هو البوّابة الوحيدة لكل هذا؛ البناء بـ--release يرفض وجوده.
+function boot() { if (DEMO && (QS.has('demo') || sessionStorage.getItem('cq.demo-session'))) S.authed = true; const p = QS.get('page'); if (p && Object.hasOwn(PAGES, p)) S.page = p; render(); }

@@ -105,7 +105,7 @@ Object.assign(A, {
 /* ---------------------------------------------------------------- التقييمات */
 const fwRtSt = x => (x.hidden ? st('mute', t('rat.hidden')) : x.flagged ? st('bad', t('rat.flagged')) : st('ok', t('rat.shown')));
 const fwRtStX = x => t(x.hidden ? 'rat.hidden' : x.flagged ? 'rat.flagged' : 'rat.shown');
-const fwRtBtn = (x, sm = true) => btn(t(x.hidden ? 'rat.show' : 'rat.hide'), { a: 'ratingToggle', kind: sm ? 'ghost' : 'glass', sm, ico: x.hidden ? 'eye' : 'eye-slash', attrs: `data-id="${x.id}"` });
+const fwRtBtn = (x, sm = true) => btn(t(x.hidden ? 'rat.show' : 'rat.hide'), { a: 'ratingToggle', kind: sm ? 'ghost' : 'glass', sm, ico: x.hidden ? 'eye' : 'eye-slash', attrs: `data-id="${esc(x.id)}"` });
 const fwRtTb = () => ({
   kind: 'ratings', title: t('nav.ratings'), sort: 'at', dir: 'desc', search: t('rat.search'), rowA: 'ratingOpen', empty: ['star', t('nothing')],
   filters: [{ k: 'stars', all: t('rat.allStars'), options: [5, 4, 3, 2, 1].map(n => [n, n === 1 ? t('rat.oneStar') : t('rat.nStars', fmt(n))]) }, { k: 'flagged', all: t('rat.allFlag'), options: [['true', t('rat.flagY')], ['false', t('rat.flagN')]] },
@@ -129,7 +129,7 @@ PAGES.ratings = () => {
 };
 DRAWERS.rating = dr => {
   const x = dr.row, p = DB.byId[x.place];
-  return { title: t('rat.t', p.name), sub: fwRtSt(x), foot: (x.flagged && !x.hidden ? btn(t('rat.keep'), { a: 'ratingKeep', ico: 'check-circle', attrs: `data-id="${x.id}"` }) : '') + fwRtBtn(x, false),
+  return { title: t('rat.t', p.name), sub: fwRtSt(x), foot: (x.flagged && !x.hidden ? btn(t('rat.keep'), { a: 'ratingKeep', ico: 'check-circle', attrs: `data-id="${esc(x.id)}"` }) : '') + fwRtBtn(x, false),
     body: (x.flagged && !x.hidden ? fwNote(ic('flag', 18), t('rat.flagH'), 'warn') : '') + kv([[t('rat.cWho'), esc(x.name)], [t('rat.cStars'), stars(x.stars)], [t('rat.cTime'), esc(dFull(x.at))], [t('rat.cTags'), x.tags.map(tag).join(' ')]])
       + `<h3 class="m-sec">${t('rat.cNote')}</h3>${x.note ? `<p class="fw-msg" dir="auto">${esc(x.note)}</p>` : `<p class="hint">${t('rat.noNote')}</p>`}` };
 };

@@ -19,6 +19,8 @@ let css = [fonts, ...['src/styles.css', ...ls('src/screens', '.css')].map(f => `
 const shim = rd('src/csp-shim.js'), vendor = rd('vendor/morphdom-umd.min.js');
 const parts = ['src/icons.g.js', 'src/data.js', 'src/i18n.js', 'src/core.js', 'src/xlsx.js', ...ls('src/screens', '.js'), 'src/backdrop.js'];
 let app = parts.map(f => `/* ---- ${f} ---- */\n${rd(f)}`).join('\n') + '\nboot();\n';
+// --release: بناء الربط بالخادم — يرفض أي أثر لنسخة العرض (دخول شكلي، بيانات مختلَقة)
+if (process.argv.includes('--release') && /\bDEMO\b/.test(app)) throw new Error('release: ما زالت نسخة العرض في الكود (DEMO / data.js) — اربط /v1 واحذفها أولاً');
 for (const [name, code] of [['vendor', vendor], ['app', app]]) if (/\beval\(|new Function\(/.test(code)) throw new Error(`${name}: eval/new Function ممنوع (CSP)`);
 // xlsx.js مستثنى: style="thin" فيه XML داخل ملف Excel لا HTML
 for (const f of parts.filter(f => f !== 'src/xlsx.js')) if (/\sstyle="/.test(rd(f).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''))) throw new Error(`${f}: style="…" ممنوع — استعمل data-css`);
