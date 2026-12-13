@@ -1,0 +1,46 @@
+/* ============ 70-reports — شريط الخيارات وجداول التقرير، ثم ورقة الـPDF ============ */
+.rp-bar { display: flex; flex-direction: column; }
+.rp-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; min-height: 62px; } .rp-row + .rp-row { border-top: 1px solid var(--line); }
+.rp-sep { width: 1px; height: 22px; background: var(--line2); margin-inline: 4px; }
+.rp-bar .select.rp-pl { max-width: 260px; }
+.rp-step { display: inline-flex; align-items: center; gap: 2px; } .rp-when { font-weight: 800; min-width: 200px; text-align: center; white-space: nowrap; padding-inline: 6px; }
+.rp-vs { color: var(--ink3); font-size: 12.5px; white-space: nowrap; }
+.rp-note { display: flex; align-items: center; gap: 8px; color: var(--ink3); font-size: 13px; margin-block: -6px; padding-inline: 4px; }
+.rp-tb { overflow: hidden; } .rp-tb .tb-wrap { margin-top: 12px; } .rp-tb .tbl td:first-child { font-weight: 600; }
+.rp-sk { display: flex; flex-direction: column; gap: 14px; }
+/* أعمدة بلون واحد صريح، وخطّ «الفترة السابقة» محايد متقطّع؛ وألوان خطَّي الحضور والغياب تبقى في الداكن (قاعدة الأساس تغلبها هناك) */
+.ch.solid .c0 { fill: var(--primary); }
+.ch .ch-ln.rp-prev { stroke: var(--ink3); stroke-width: 2; stroke-dasharray: 4 5; } .lg.rp-prev { background: var(--ink3); }
+[data-page="reports"] .ch .ch-ln.l2, #print-root .ch-ln.l2 { stroke: var(--ok); } [data-page="reports"] .ch .ch-ln.l3, #print-root .ch-ln.l3 { stroke: var(--bad); }
+html.dark [data-page="reports"] .legend.row .lg.a { background: var(--primary); }
+/* أرقام المحور في RTL: الأساس يرسيها بـstart فتدخل فوق الأعمدة؛ هنا تخرج إلى الهامش */
+[dir=rtl] [data-page="reports"] .ch-ax[text-anchor="start"], [dir=rtl] #print-root .ch-ax[text-anchor="start"] { text-anchor: end; }
+/* بطاقتا الصفّ بارتفاع واحد: المحتوى الأقصر يتوسّط عمودياً */
+[data-page="reports"] .cols > .card { display: flex; flex-direction: column; } [data-page="reports"] .cols > .card > .card-b { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+@media (max-width: 760px) { .rp-sep { display: none; } .rp-when { min-width: 0; } }
+
+/* ------------------------------------------------ ورقة الـPDF — لا تُرى إلا عند الطباعة (#print-root).
+   ألوان الورقة هي رموز الوضع الفاتح دائماً، فتخرج واحدةً سواء طُبعت من الفاتح أو الداكن. */
+#print-root .rp-paper { --ink: #14193A; --ink2: #41476A; --ink3: #5B6180; --primary: #14193A; --on-primary: #FFFFFF; --accent: #FFB000; --accent-ink: #7A5200; --tint: rgba(255, 176, 0, .2); --line: rgba(20, 25, 58, .1); --line2: rgba(20, 25, 58, .18);
+  --ok: #0C6E42; --bad: #AD2219; --info: #2F3FB8; --ok-bg: rgba(12, 110, 66, .12); --bad-bg: rgba(173, 34, 25, .1); --mute-bg: rgba(20, 25, 58, .07); --card: #FFFFFF; --card2: #F4F6FC; color: var(--ink); font-size: 10pt; line-height: 1.5; }
+#print-root .ch .c1, #print-root .ch.solid .c0 { fill: var(--primary); } #print-root .ch-ln, #print-root .dn.a { stroke: var(--primary); } #print-root .ch-ln.rp-prev { stroke: var(--ink3); }
+#print-root .lg.a, #print-root .hb-t i { background: var(--primary); } #print-root .ch-pt { display: none; }
+#print-root .rp-cover { border-block-end: 2pt solid var(--primary); padding-block-end: 10pt; margin-block-end: 12pt; }
+#print-root .rp-brand { display: flex; align-items: center; gap: 7pt; font-size: 11pt; } #print-root .rp-brand i { width: 13pt; height: 13pt; border-radius: 4pt; background: var(--accent); }
+#print-root .rp-brand b { font-weight: 900; } #print-root .rp-brand span { color: var(--ink3); } #print-root .rp-brand small { margin-inline-start: auto; color: var(--ink3); font-size: 8.5pt; }
+#print-root .rp-cover h1 { font-size: 22pt; font-weight: 900; line-height: 1.3; margin-block: 8pt 10pt; }
+#print-root .kv { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4pt 12pt; } #print-root .kv dt { font-size: 8pt; color: var(--ink3); } #print-root .kv dd { font-size: 9.5pt; font-weight: 700; }
+#print-root .rp-ks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8pt; }
+#print-root .rp-k { display: flex; flex-direction: column; gap: 2pt; padding: 8pt 10pt; border: .75pt solid var(--line2); border-block-start: 2.5pt solid var(--accent); border-radius: 8pt; break-inside: avoid; }
+#print-root .rp-k > span { font-size: 8.5pt; font-weight: 700; color: var(--ink2); } #print-root .rp-k > b { font-size: 16pt; font-weight: 900; line-height: 1.35; white-space: nowrap; } #print-root .rp-k > b .cur { font-size: 8.5pt; }
+#print-root .rp-k > small { display: flex; align-items: center; gap: 5pt; flex-wrap: wrap; font-size: 8pt; color: var(--ink3); } #print-root .rp-k small small { font-size: 8pt; } #print-root .delta { font-size: 8pt; padding: 1pt 5pt; }
+#print-root .rp-pnote { font-size: 8.5pt; color: var(--ink2); margin-block-start: 8pt; }
+#print-root .rp-figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10pt; margin-block-start: 12pt; }
+#print-root .rp-fig { margin: 0; padding: 8pt 10pt 6pt; border: .75pt solid var(--line2); border-radius: 8pt; break-inside: avoid; } #print-root .rp-fig.w2 { grid-column: 1 / -1; }
+#print-root .rp-fig figcaption { display: flex; align-items: baseline; gap: 8pt; flex-wrap: wrap; margin-block-end: 6pt; } #print-root .rp-fig figcaption b { font-size: 10.5pt; font-weight: 800; } #print-root .rp-fig figcaption > span { font-size: 8.5pt; color: var(--ink3); }
+#print-root .rp-fig figcaption .legend { margin-inline-start: auto; } #print-root .legend li, #print-root .hbars li { font-size: 9pt; } #print-root .rp-fig.w2 > .donut, #print-root .rp-fig.w2 > .hbars { max-width: 100mm; }
+#print-root .rp-sec { margin-block-start: 14pt; } #print-root .rp-sec h2 { display: flex; align-items: baseline; gap: 8pt; font-size: 12pt; font-weight: 900; margin-block-end: 6pt; break-after: avoid; } #print-root .rp-sec h2 small { font-size: 8.5pt; font-weight: 500; color: var(--ink3); }
+#print-root .rp-t { width: 100%; border-collapse: collapse; font-size: 9pt; } #print-root .rp-t thead { display: table-header-group; } #print-root .rp-t tr { break-inside: avoid; }
+#print-root .rp-t th { background: var(--primary); color: var(--on-primary); font-weight: 700; text-align: start; padding: 5pt 8pt; } #print-root .rp-t td { padding: 4.5pt 8pt; border-block-end: .5pt solid var(--line2); }
+#print-root .rp-t tbody tr:nth-child(even) td { background: var(--card2); } #print-root .rp-t .end { text-align: end; } #print-root .rp-t .cur { font-size: 7.5pt; }
+#print-root .rp-end { display: flex; justify-content: space-between; gap: 12pt; margin-block-start: 14pt; padding-block-start: 6pt; border-block-start: .75pt solid var(--line2); font-size: 8pt; color: var(--ink3); }

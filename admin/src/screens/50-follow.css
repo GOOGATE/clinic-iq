@@ -1,0 +1,11 @@
+/* 50-follow — بلاغات الدعم، التقييمات، المراسلة، سجلّ النشاط. ألوان من الرموز وخصائص منطقية فقط */
+.fw-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+/* سطر تنبيه قصير: محايد، أو كهرماني (warn) لما يجب ألّا يفوت */
+.fw-note { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: var(--r-md); background: var(--mute-bg); color: var(--ink2); font-size: 13.5px; font-weight: 600; } .fw-note svg { margin-top: 2px; color: var(--ink3); }
+.fw-note.warn { background: var(--tint); color: var(--ink); } .fw-note.warn svg { color: var(--accent-ink); }
+/* نصّ طويل في سطر واحد داخل الجدول (النصّ الكامل في الدرج) */
+.fw-line { display: block; max-width: 34ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink2); } .fw-line.wide { max-width: 52ch; }
+.fw-msg { padding: 12px 14px; border-radius: var(--r-md); background: var(--mute-bg); white-space: pre-wrap; overflow-wrap: anywhere; }
+.fw-thread { display: flex; flex-direction: column; gap: 10px; } .fw-thread li { padding: 10px 14px; border-radius: var(--r-md); background: var(--field); border: 1px solid var(--line); border-inline-start: 3px solid var(--accent); }
+.fw-thread header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } .fw-thread small { color: var(--ink3); white-space: nowrap; } .fw-thread p { overflow-wrap: anywhere; white-space: pre-wrap; }
+.fw-end { display: flex; justify-content: flex-end; margin-top: -6px; }

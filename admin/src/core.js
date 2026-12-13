@@ -49,7 +49,8 @@ const dFull = d => `${dShort(d)} · ${dTime(d)}`;
 const rel = d => { const m = Math.round((NOW - d) / 6e4); return m < 1 ? t('now') : m < 60 ? t('minAgo', fmt(m)) : m < 1440 ? t('hrAgo', fmt(Math.round(m / 60))) : m < 43200 ? t('dayAgo', fmt(Math.round(m / 1440))) : dDay(d); };
 const govName = id => L(GOVS.find(g => g.id === id));
 const specName = id => L(SPECS.find(x => x.id === id));
-const ltr = s => `<span class="ltr num" dir="ltr">${esc(digits(s))}</span>`;
+// هاتف أو رقم مرجعي: يبقى من اليسار إلى اليمين. علامة LRM بعد كل مسافة تمنع انقلاب مجموعات الأرقام العربية
+const ltr = s => `<span class="ltr num" dir="ltr">${esc(digits(s)).replace(/ /g, ' \u200E')}</span>`;
 
 // أيقونة Phosphor مضمَّنة (icons.g.js يُولَّد وقت البناء من الأسماء المستعملة)
 const ic = (name, size = 20, cls = '', fill = false) => {
@@ -70,7 +71,7 @@ const area = (path, { ph = '', rows = 4, attrs = '' } = {}) => `<textarea class=
 // قائمة: options = [[value, label], …]
 const sel = (path, options, { attrs = '', cls = '', all = '' } = {}) => {
   const cur = String(getPath(S, path) ?? '');
-  return `<select class="select ${cls}" data-in="${path}" data-k="${path}" ${attrs}>${all ? `<option value="">${esc(all)}</option>` : ''}${options.map(([v, l]) => `<option value="${esc(v)}"${String(v) === cur ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  return `<select class="select ${cls}" data-in="${path}" data-k="${path}" ${attrs}>${all ? `<option value=""${cur === '' ? ' selected' : ''}>${esc(all)}</option>` : ''}${options.map(([v, l]) => `<option value="${esc(v)}"${String(v) === cur ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
 };
 const seg = (path, options, { cls = '', label = '' } = {}) => {
   const cur = String(getPath(S, path) ?? '');

@@ -5,7 +5,7 @@
 //   node tools/build.mjs --dev      بناء مقروء (بلا تصغير)
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), dev = process.argv.includes('--dev');
-const out = path.join(root, process.argv.find(a => a.startsWith('--out='))?.slice(6) || 'site');
+const out = path.resolve(root, process.argv.find(a => a.startsWith('--out='))?.slice(6) || 'site');
 const rd = f => fs.readFileSync(path.join(root, f), 'utf8'), ls = (d, ext) => fs.readdirSync(path.join(root, d)).filter(f => f.endsWith(ext)).sort().map(f => `${d}/${f}`);
 
 // 1) الخط: Vazirmatn (OFL) — عربي + لاتيني، خمسة أوزان، مضمَّن (font-src 'self' data:)

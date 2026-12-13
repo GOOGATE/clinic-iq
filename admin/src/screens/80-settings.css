@@ -1,0 +1,28 @@
+/* 80-settings — قائمة إعدادات هادئة: بطاقة فيها صفوف بأعمدة ثابتة العرض (--cols لكل قسم)، لا جدول بيانات */
+.set { overflow: hidden; } .set .card-h { padding-bottom: 14px; align-items: flex-start; }
+.set-govs { --cols: minmax(0, 1fr) 96px 96px 92px; } .set-specs { --cols: minmax(0, 1fr) 96px 92px 34px; } .set-tests { --cols: minmax(0, 1fr) 140px 120px 34px; } .set-anns { --cols: minmax(0, 1fr) 104px 236px 104px 64px 34px; }
+.set-head, .set-row { display: grid; grid-template-columns: var(--cols); align-items: center; column-gap: 18px; padding-inline: 20px; }
+.set-head { padding-block: 9px; font-size: 12.5px; font-weight: 700; color: var(--ink3); background: var(--card2); border-block: 1px solid var(--line); white-space: nowrap; }
+.set-row { position: relative; min-height: 60px; padding-block: 9px; border-bottom: 1px solid var(--line); transition: background .12s; } .set-row:last-child { border-bottom: 0; } .set-row:hover { background: var(--hover); }
+/* الزرّ الأول يمتدّ على الصفّ كلّه (زرّ حقيقي واحد للوحة المفاتيح)، والمفتاح وسلّة الحذف فوقه */
+.set-main { text-align: start; } .set-main::after { content: ""; position: absolute; inset: 0; } .set-main:focus-visible { outline-offset: 4px; }
+.set-row .sw, .set-row .btn { position: relative; z-index: 1; } .set-row.off .set-main b { color: var(--ink3); } .set-row.off .ibox { background: var(--mute-bg); color: var(--ink3); }
+.set-n { white-space: nowrap; } .set-n b { font-weight: 700; } .set-anns .set-row > .num { color: var(--ink2); font-size: 13.5px; white-space: nowrap; }
+.set-sk { display: flex; flex-direction: column; gap: 22px; padding: 24px 20px; }
+/* اللغة والمظهر: عنوان يقابله ضابطه */
+.set-opts { padding: 0 20px 8px; border-top: 1px solid var(--line); } .set-opt { display: flex; align-items: center; gap: 14px; min-height: 64px; padding-block: 10px; border-bottom: 1px solid var(--line); } .set-opt:last-child { border-bottom: 0; }
+.set-opt > span:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; } .set-opt b { font-weight: 700; } .set-opt small { color: var(--ink3); } .set-opt > svg { color: var(--ink3); }
+.sw:disabled { opacity: .6; cursor: not-allowed; }
+/* نافذة المناطق: رقائق تُحذف، والمقفلة فيها أماكن */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; } .chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding-inline: 13px 6px; border-radius: 12px; background: var(--mute-bg); font-weight: 600; font-size: 13.5px; }
+.chip button { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--ink3); } .chip button:hover { background: var(--bad-bg); color: var(--bad); }
+.chip.used { padding-inline: 10px 12px; color: var(--ink2); } .chip.used svg { color: var(--ink3); } .chip.used b { font-size: 12px; font-weight: 700; padding: 0 7px; border-radius: 20px; background: var(--mute-bg); }
+.set-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; } .set-add .err-msg { grid-column: 1 / -1; }
+.set-icons { display: flex; flex-wrap: wrap; gap: 7px; } .set-icons button { width: 42px; height: 42px; border-radius: var(--r-ctl); display: grid; place-items: center; background: var(--field); border: 1px solid var(--line2); color: var(--ink2); transition: background .15s, border-color .15s; }
+.set-icons button:hover { border-color: var(--ink3); } .set-icons button.on { background: var(--tint); border: 2px solid var(--ink); color: var(--ink); } html.dark .set-icons button.on { border-color: var(--accent); color: var(--accent); }
+/* الإعلان: التحذير، عدّاد الأحرف، والمعاينة */
+.set-warn { color: var(--warn); font-weight: 600; } .set-count { align-self: flex-end; font-size: 12px; color: var(--ink3); } .set-count.near { color: var(--warn); font-weight: 700; }
+.set-prev { display: flex; flex-direction: column; gap: 6px; } .set-prev > small { font-weight: 700; color: var(--ink3); } .set-prev > div { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--r-md); background: var(--mute-bg); }
+.set-prev > div > span:last-child { min-width: 0; display: flex; flex-direction: column; gap: 2px; } .set-prev b { font-weight: 800; overflow-wrap: anywhere; } .set-prev p { color: var(--ink2); overflow-wrap: anywhere; } .set-prev span small { color: var(--ink3); }
+@media (min-width: 761px) and (max-width: 1000px) { .set-anns { --cols: minmax(0, 1fr) 236px 104px 64px 34px; } .set-anns .set-head > :nth-child(2), .set-anns .set-row > :nth-child(2) { display: none; } }
+@media (max-width: 760px) { .set-head { display: none; } .set-row { display: flex; flex-wrap: wrap; gap: 8px 16px; } .set-main { flex: 1 1 100%; } .set-n .vh { position: static; width: auto; height: auto; clip-path: none; font-size: 12.5px; color: var(--ink3); } .set-opt { flex-wrap: wrap; } }
