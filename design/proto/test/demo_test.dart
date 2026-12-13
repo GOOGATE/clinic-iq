@@ -172,8 +172,28 @@ void main() {
         await r.hold(2.6);
         await r.tap(find.text('السابقة').first);
         await r.hold(1.1);
+        await r.tap(k('rate')); // ورقة التقييم تصعد
+        await r.hold(1.4);
+        await r.tap(k('star4')); // النجوم تمتلئ كموجة
+        await r.hold(1.1);
+        await r.tap(k('tag0'));
+        await r.hold(.5);
+        await r.tap(k('tag2'));
+        await r.hold(.6);
+        await r.tap(k('sendRate'));
+        await r.hold(2.3);
+        await r.tap(k('rateDone'));
+        await r.hold(1.2);
         await r.tap(k('tab3')); // المؤشّر ينزلق إلى «حسابي»
         await r.hold(1.5);
+        await r.tap(k('support')); // تواصل مع الدعم
+        await r.hold(1.7);
+        await r.tap(k('kind1'));
+        await r.hold(.7);
+        await r.tap(k('send'));
+        await r.hold(2.8);
+        await r.tap(k('supportBack'));
+        await r.hold(1.2);
         await r.tap(k('notif'));
         await r.hold(.6);
         await r.tap(k('theme')); // إلى الداكن
@@ -215,9 +235,32 @@ void main() {
           await r.hold(2.5);
           expect(r.app.tab, 1, reason: 'الضغط المطوّل لم يؤكّد الحجز');
           await r.still('bookings');
+          await r.tap(find.text('السابقة').first);
+          await r.hold(1.2);
+          await r.tap(k('rate'));
+          await r.hold(1.5);
+          await r.tap(k('star4'));
+          await r.hold(1);
+          await r.tap(k('tag0'));
+          await r.hold(.6);
+          await r.still('rate');
+          await r.tap(k('sendRate'));
+          await r.hold(2);
+          expect(r.app.rated, 5, reason: 'التقييم لم يُرسَل');
+          await r.tap(k('rateDone'));
+          await r.hold(1);
           await r.tap(k('tab3'));
           await r.hold(2);
           await r.still('account');
+          await r.tap(k('support'));
+          await r.hold(2);
+          await r.tap(k('kind1'));
+          await r.hold(.5);
+          await r.still('support');
+          await r.tap(k('send'));
+          await r.hold(2.4);
+          expect(find.text('وصلت مشكلتك'), findsOneWidget, reason: 'البلاغ لم يُرسَل');
+          await r.still('sent');
           expect(t.takeException(), isNull);
           await r.close();
         });

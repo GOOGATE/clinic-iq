@@ -677,6 +677,54 @@ class _Edge extends CustomPainter {
   bool shouldRepaint(_Edge o) => o.v != v;
 }
 
+// ------------------------------------------------------------------ النجوم
+/// خمس نجوم للاختيار: تمتلئ واحدة بعد أخرى كموجة ناعمة (كل نجمة بعد سابقتها بـ45ms) وتكبر قليلاً ثم تستقرّ.
+class Stars extends StatelessWidget {
+  const Stars({super.key, required this.value, this.onChanged, this.size = 44});
+  final int value;
+  final ValueChanged<int>? onChanged;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final l = lk(context), on = l.kind == Kind.door ? l.accent : l[C.accent];
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      for (var i = 0; i < 5; i++)
+        Press(
+            key: ValueKey('star$i'),
+            onTap: onChanged == null ? null : () => onChanged!(i + 1),
+            scale: .85,
+            child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: size * .09),
+                child: AnimatedScale(
+                    scale: i < value ? 1 : .88,
+                    duration: Duration(milliseconds: 260 + 45 * i),
+                    curve: Motion.spring,
+                    child: AnimatedSwitcher(
+                        duration: Duration(milliseconds: 160 + 45 * i),
+                        child: KeyedSubtree(
+                            key: ValueKey(i < value),
+                            child: ic(l, Ph.star, size: size, color: i < value ? on : l.ink.withValues(alpha: .28), style: i < value ? IconStyle.fill : IconStyle.regular)))))),
+    ]);
+  }
+}
+
+/// «★ 4.8 · 126 تقييم» — عرض فقط.
+class RatingLine extends StatelessWidget {
+  const RatingLine(this.avg, {super.key, this.count});
+  final String avg;
+  final int? count;
+  @override
+  Widget build(BuildContext context) {
+    final l = lk(context);
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      ic(l, Ph.star, size: 14, color: l.kind == Kind.door ? l.accent : l[C.accent], style: IconStyle.fill),
+      const SizedBox(width: 4),
+      Text(avg, style: l.b(12.5, FontWeight.w700, l.ink, 1.3)),
+      if (count != null) Text(' · $count تقييم', style: l.b(12.5, FontWeight.w400, l.ink3, 1.3)),
+    ]);
+  }
+}
+
 // ------------------------------------------------------------------ شريط التنقّل — زجاج بضباب، ومؤشّر ينزلق بنبضة
 class NavBar extends StatelessWidget {
   const NavBar({super.key, required this.index, required this.onTap});

@@ -12,7 +12,7 @@ import 'screens.dart';
 class AppState extends ChangeNotifier {
   AppState(this.live);
   final LiveController live;
-  int tab = 0, ahead = 3, now = 10, seg = 0, day = 0, gen = 0;
+  int tab = 0, ahead = 3, now = 10, seg = 0, day = 0, gen = 0, rated = 0;
   bool dark = false, notif = true, refreshing = false;
   late VoidCallback toggleDark;
   void set(VoidCallback f) {

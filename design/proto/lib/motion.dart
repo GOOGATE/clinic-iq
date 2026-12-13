@@ -153,3 +153,27 @@ Route<T> glassRoute<T>(Widget page) => PageRouteBuilder<T>(
         );
       },
     );
+
+/// ورقة سفلية: تصعد من الأسفل فوق ستارة معتمة تظهر معها؛ الصفحة تحتها تبقى مكانها (ليست PageRoute فلا تُحرّك ما تحتها).
+/// تُغلق بلمس الستارة.
+class _SheetRoute<T> extends PopupRoute<T> {
+  _SheetRoute(this.sheet);
+  final Widget sheet;
+  @override
+  Color get barrierColor => const Color(0x73000000);
+  @override
+  bool get barrierDismissible => true;
+  @override
+  String get barrierLabel => 'إغلاق';
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 440);
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 300);
+  @override
+  Widget buildPage(BuildContext context, Animation<double> a, Animation<double> s) => Align(alignment: Alignment.bottomCenter, child: sheet);
+  @override
+  Widget buildTransitions(BuildContext context, Animation<double> a, Animation<double> s, Widget child) =>
+      SlideTransition(position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Motion.page, reverseCurve: Motion.out.flipped)), child: child);
+}
+
+Future<T?> showSheet<T>(BuildContext context, Widget sheet) => Navigator.of(context).push(_SheetRoute<T>(sheet));

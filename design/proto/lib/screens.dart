@@ -12,18 +12,18 @@ import 'look.dart';
 import 'motion.dart';
 import 'shapes.dart';
 
-typedef Place = ({String name, String sub, String status, bool open, String? fee, Ico icon});
+typedef Place = ({String name, String sub, String status, bool open, String? fee, Ico icon, String rate});
 
 const clinics = <Place>[
-  (name: 'عيادة د. سلام كريم', sub: 'أطفال · المنصور', status: 'مفتوحة الآن', open: true, fee: '20,000', icon: Ph.baby),
-  (name: 'عيادة د. عمر حسن', sub: 'أسنان · الكرادة', status: 'تفتح 4:00 م', open: false, fee: '15,000', icon: Ph.tooth),
-  (name: 'عيادة د. نور العبيدي', sub: 'باطنية · الكرادة', status: 'مفتوحة الآن', open: true, fee: '25,000', icon: Ph.stethoscope),
-  (name: 'عيادة د. هدى الجبوري', sub: 'نسائية · الجادرية', status: 'مفتوحة الآن', open: true, fee: '25,000', icon: Ph.heartbeat),
+  (name: 'عيادة د. سلام كريم', sub: 'أطفال · المنصور', status: 'مفتوحة الآن', open: true, fee: '20,000', icon: Ph.baby, rate: '4.7'),
+  (name: 'عيادة د. عمر حسن', sub: 'أسنان · الكرادة', status: 'تفتح 4:00 م', open: false, fee: '15,000', icon: Ph.tooth, rate: '4.6'),
+  (name: 'عيادة د. نور العبيدي', sub: 'باطنية · الكرادة', status: 'مفتوحة الآن', open: true, fee: '25,000', icon: Ph.stethoscope, rate: '4.8'),
+  (name: 'عيادة د. هدى الجبوري', sub: 'نسائية · الجادرية', status: 'مفتوحة الآن', open: true, fee: '25,000', icon: Ph.heartbeat, rate: '4.9'),
 ];
 const labs = <Place>[
-  (name: 'مختبر بابل للتحاليل', sub: 'مختبر · المنصور', status: 'مفتوح الآن', open: true, fee: null, icon: Ph.flask),
-  (name: 'مختبر دجلة للتحاليل', sub: 'مختبر · زيونة', status: 'مفتوح الآن', open: true, fee: null, icon: Ph.flask),
-  (name: 'مختبر النخيل', sub: 'مختبر · الكرادة', status: 'يفتح 8:00 ص', open: false, fee: null, icon: Ph.flask),
+  (name: 'مختبر بابل للتحاليل', sub: 'مختبر · المنصور', status: 'مفتوح الآن', open: true, fee: null, icon: Ph.flask, rate: '4.5'),
+  (name: 'مختبر دجلة للتحاليل', sub: 'مختبر · زيونة', status: 'مفتوح الآن', open: true, fee: null, icon: Ph.flask, rate: '4.7'),
+  (name: 'مختبر النخيل', sub: 'مختبر · الكرادة', status: 'يفتح 8:00 ص', open: false, fee: null, icon: Ph.flask, rate: '4.4'),
 ];
 
 const _side = 20.0, _top = 50.0;
@@ -94,7 +94,7 @@ class PlaceCard extends StatelessWidget {
                       Text(p.name, style: l.h(15.5, FontWeight.w800, l.ink, 1.35)),
                       Text(p.sub, style: l.b(13, FontWeight.w400, l.ink2, 1.4)),
                       const SizedBox(height: 5),
-                      status,
+                      Row(children: [status, const SizedBox(width: 12), RatingLine(p.rate)]),
                     ]))),
             CustomPaint(painter: Dashes(l.ink3.withValues(alpha: .5), vertical: true), child: const SizedBox(width: 1.5, height: double.infinity)),
             SizedBox(
@@ -117,7 +117,7 @@ class PlaceCard extends StatelessWidget {
             Text(p.name, style: l.h(14.5, FontWeight.w700, l.ink, 1.5)),
             Text(p.sub, style: l.b(13, FontWeight.w400, l.ink2, 1.4)),
             const SizedBox(height: 7),
-            Row(children: [status, const Spacer(), Text(p.fee == null ? 'حسب التحليل' : '${p.fee} د.ع', style: l.b(13, FontWeight.w700, l.primary, 1.3))]),
+            Row(children: [status, const SizedBox(width: 10), RatingLine(p.rate), const Spacer(), Text(p.fee == null ? 'حسب التحليل' : '${p.fee} د.ع', style: l.b(13, FontWeight.w700, l.primary, 1.3))]),
           ])),
         ]));
   }
@@ -334,6 +334,8 @@ class PlacePage extends StatelessWidget {
                 Text('عيادة · باطنية', style: l.b(14, FontWeight.w400, l.ink2, 1.4)),
                 const SizedBox(height: 6),
                 const StatusDot('مفتوحة الآن · تغلق 9:00 م'),
+                const SizedBox(height: 5),
+                const RatingLine('4.8', count: 126),
               ])),
             ])),
         gap(18),
@@ -498,11 +500,19 @@ class _BookingsState extends State<Bookings> {
       return SizedBox.square(dimension: 60, child: Glass(shape: const StarBorder8(), fill: live ? l.primary : l.ink.withValues(alpha: .10), shadow: live, child: Center(child: t)));
     }
 
-    Widget card(int i, String n, String place, String when, String st, Color c, {bool live = false, String? cta}) {
+    Widget card(int i, String n, String place, String when, String st, Color c, {bool live = false, String? cta, bool rate = false}) {
       final text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Expanded(child: Text(place, style: l.h(15, door ? FontWeight.w800 : FontWeight.w700, l.ink, 1.4))), StatusTag(st, c, live: live)]),
         Text(when, style: l.b(13, FontWeight.w400, l.ink2, 1.5)),
         if (cta != null) ...[const SizedBox(height: 10), Align(alignment: AlignmentDirectional.centerStart, child: Btn(cta, icon: Ph.ticket, height: 40, onTap: () => app.set(() => app.tab = 0)))],
+        if (rate) ...[
+          const SizedBox(height: 10),
+          Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: app.rated > 0
+                  ? Row(mainAxisSize: MainAxisSize.min, children: [Text('قيّمتها  ', style: l.b(12.5, FontWeight.w500, l.ink2, 1.3)), Stars(value: app.rated, size: 17)])
+                  : Btn('قيّم الزيارة', key: const ValueKey('rate'), icon: Ph.star, primary: false, height: 40, onTap: () => showSheet<void>(context, RateSheet(place: place)))),
+        ],
       ]);
       return Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -531,7 +541,7 @@ class _BookingsState extends State<Bookings> {
                       card(3, '7', 'مختبر دجلة للتحاليل', 'الثلاثاء 15 كانون الأول · تحليل دم', 'حاجز', liveC, live: true),
                     ]
                   : [
-                      card(0, '5', 'عيادة د. سلام كريم', 'السبت 5 كانون الأول', 'انتهى', l.ok),
+                      card(0, '5', 'عيادة د. سلام كريم', 'السبت 5 كانون الأول', 'انتهى', l.ok, rate: true),
                       card(1, '21', 'عيادة د. عمر حسن', 'الاثنين 30 تشرين الثاني', 'لم يحضر', l.bad),
                       card(2, '9', 'عيادة د. هدى الجبوري', 'الأربعاء 18 تشرين الثاني', 'ملغى', l.ink3),
                     ])),
@@ -629,12 +639,209 @@ class Account extends StatelessWidget {
         row(Ph.bell, 'الإشعارات', trailing: Toggle(on: app.notif), onTap: () => app.set(() => app.notif = !app.notif), key: const ValueKey('notif')),
       ]),
       group(4, [
-        row(Ph.question, 'المساعدة', first: true),
+        row(Ph.headset, 'تواصل مع الدعم', sub: 'ارفع مشكلة أو اقتراح', first: true, key: const ValueKey('support'), onTap: () => _push(context, const SupportPage())),
         row(Ph.shieldCheck, 'الخصوصية'),
         row(Ph.trash, 'حذف الحساب وبياناتي', color: l.bad),
       ]),
       Center(child: Text('Clinic IQ · كلينك آي كيو', style: l.b(12.5, FontWeight.w500, l.ink3, 1.4))),
       Center(child: Text('© GOOGA', textDirection: TextDirection.ltr, style: l.b(12, FontWeight.w400, l.ink3, 1.4))),
     ]);
+  }
+}
+
+// ---------------------------------------------------------------- 7) تواصل مع الدعم — يرفع بلاغاً يصل إلى الأدمن في لوحة الويب
+// الترتيب: النوع أولاً (ضغطة)، ثم الشرح، ثم بيانات التواصل وهي معبّأة من الحساب. لا بيانات طبية: البلاغ يراه الأدمن.
+class SupportPage extends StatefulWidget {
+  const SupportPage({super.key});
+  @override
+  State<SupportPage> createState() => _SupportPageState();
+}
+
+class _SupportPageState extends State<SupportPage> {
+  static const kinds = ['الحجز', 'رقم الدور', 'الحساب والدخول', 'معلومات مكان', 'اقتراح', 'شيء آخر'];
+  int kind = 0;
+  bool busy = false, sent = false;
+  Timer? _t;
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  void _send() {
+    // كتابة تنتظر الخادم: الزرّ يبقى مشغولاً حتى يعود رقم البلاغ
+    setState(() => busy = true);
+    _t = Timer(const Duration(milliseconds: 1000), () => setState(() {
+          busy = false;
+          sent = true;
+        }));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = lk(context), door = l.kind == Kind.door;
+    final form = ListView(key: const ValueKey('form'), physics: _bounce, padding: const EdgeInsetsDirectional.fromSTEB(_side, _top, _side, 130), children: [
+      _topBar(context, 'تواصل مع الدعم'),
+      gap(12),
+      Stagger(0, child: Text('اختر نوع المشكلة واكتبها، وتصل إلى فريق Clinic IQ.', style: l.b(14, FontWeight.w400, l.ink2, 1.5))),
+      gap(20),
+      Stagger(
+          1,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _label(l, 'نوع المشكلة'),
+            Wrap(spacing: 8, runSpacing: 8, children: [for (final (i, k) in kinds.indexed) Pick(k, key: ValueKey('kind$i'), on: i == kind, onTap: () => setState(() => kind = i))]),
+          ])),
+      gap(20),
+      const Stagger(2, child: Field('اشرح المشكلة', hint: 'اكتب ما حدث، وفي أي عيادة أو حجز.', lines: 4)),
+      gap(10),
+      Stagger(
+          3,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ic(l, Ph.shieldCheck, size: 17, color: l.ink2),
+            const SizedBox(width: 8),
+            Expanded(child: Text('لا تكتب معلومات طبية هنا. الدعم لا يطّلع على ملفك الطبي.', style: l.b(12.5, FontWeight.w400, l.ink2, 1.45))),
+          ])),
+      gap(20),
+      Stagger(4, child: _label(l, 'للتواصل معك')),
+      const Stagger(5, child: Field('الاسم', value: 'علي حسين الربيعي')),
+      gap(12),
+      const Stagger(6, child: Field('رقم الهاتف', value: '07XX XXX XXXX', icon: Ph.phone)),
+    ]);
+    final done = ListView(key: const ValueKey('done'), physics: _bounce, padding: const EdgeInsetsDirectional.fromSTEB(_side, _top, _side, 40), children: [
+      _topBar(context, 'تواصل مع الدعم'),
+      gap(70),
+      Stagger(
+          0,
+          child: Center(
+              child: SizedBox.square(
+                  dimension: 96,
+                  child: Glass(
+                      shape: door ? const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(26))) : const StarBorder8(),
+                      fill: door ? l.accent : l.primary,
+                      child: Center(child: ic(l, Ph.check, size: 44, color: door ? l.onAccent : l.onPrimary, style: IconStyle.bold)))))),
+      gap(22),
+      Stagger(1, child: Center(child: Text('وصلت مشكلتك', style: l.h(24, door ? FontWeight.w900 : FontWeight.w700, l.ink, 1.3)))),
+      gap(6),
+      Stagger(2, child: Center(child: Text('نراجعها ونتواصل معك على رقمك.', style: l.b(14.5, FontWeight.w400, l.ink2, 1.5)))),
+      gap(24),
+      Stagger(
+          3,
+          child: Surface(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Column(children: [
+                _kv(l, 'رقم البلاغ', Text('1042', style: l.h(16, door ? FontWeight.w900 : FontWeight.w700, l.ink, 1.3)), first: true),
+                _kv(l, 'النوع', Text(kinds[kind], style: l.b(14, FontWeight.w700, l.ink, 1.3))),
+                _kv(l, 'الحالة', const StatusTag('قيد المراجعة', Color(0x00000000), live: true)),
+              ]))),
+      gap(20),
+      Stagger(4, child: Center(child: Btn('رجوع إلى حسابي', key: const ValueKey('supportBack'), primary: false, height: 48, onTap: () => Navigator.of(context).maybePop()))),
+    ]);
+    return Stack(children: [
+      AnimatedSwitcher(duration: const Duration(milliseconds: 320), switchInCurve: Motion.out, child: sent ? done : form),
+      if (!sent)
+        Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _bottomBar(Btn(busy ? 'جارٍ الإرسال…' : 'أرسل المشكلة', key: const ValueKey('send'), icon: Ph.paperPlaneTilt, full: true, busy: busy, onTap: _send))),
+    ]);
+  }
+}
+
+Widget _kv(Look l, String k, Widget v, {bool first = false}) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 13),
+    decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: l.line))),
+    child: Row(children: [Text(k, style: l.b(14, FontWeight.w400, l.ink2, 1.3)), const Spacer(), v]));
+
+// ---------------------------------------------------------------- تقييم العيادة أو المختبر — بعد زيارة منتهية فقط، تقييم واحد لكل زيارة
+class RateSheet extends StatefulWidget {
+  const RateSheet({super.key, required this.place});
+  final String place;
+  @override
+  State<RateSheet> createState() => _RateSheetState();
+}
+
+class _RateSheetState extends State<RateSheet> {
+  static const good = ['تعامل ممتاز', 'انتظار قصير', 'نظافة المكان', 'شرح واضح'], bad = ['انتظار طويل', 'تعامل غير جيّد', 'صعوبة الوصول', 'المكان غير نظيف'];
+  int stars = 0;
+  final tags = <String>{};
+  bool busy = false, sent = false;
+  Timer? _t;
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  void _send() {
+    final app = AppScope.of(context);
+    setState(() => busy = true);
+    _t = Timer(const Duration(milliseconds: 900), () {
+      app.set(() => app.rated = stars);
+      setState(() {
+        busy = false;
+        sent = true;
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = lk(context), door = l.kind == Kind.door;
+    final form = Column(key: const ValueKey('f'), mainAxisSize: MainAxisSize.min, children: [
+      Text('كيف كانت زيارتك؟', style: l.h(21, door ? FontWeight.w900 : FontWeight.w700, l.ink, 1.3)),
+      const SizedBox(height: 2),
+      Text(widget.place, style: l.b(14, FontWeight.w400, l.ink2, 1.4)),
+      const SizedBox(height: 18),
+      Stars(
+          value: stars,
+          onChanged: (v) => setState(() {
+                if ((v >= 4) != (stars >= 4)) tags.clear(); // الوسوم تتبع النجوم: ما أعجبك / ما لم يعجبك
+                stars = v;
+              })),
+      AnimatedSize(
+          duration: const Duration(milliseconds: 320),
+          curve: Motion.out,
+          alignment: Alignment.topCenter,
+          child: stars == 0
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: 18),
+                  child: Column(children: [
+                    Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
+                      for (final (i, t) in (stars >= 4 ? good : bad).indexed)
+                        Pick(t, key: ValueKey('tag$i'), on: tags.contains(t), onTap: () => setState(() => tags.contains(t) ? tags.remove(t) : tags.add(t))),
+                    ]),
+                    const SizedBox(height: 14),
+                    const Field('ملاحظة (اختياري)', hint: 'لا تكتب معلومات طبية.', lines: 2),
+                  ]))),
+      const SizedBox(height: 18),
+      Opacity(opacity: stars == 0 ? .45 : 1, child: Btn(busy ? 'جارٍ الإرسال…' : 'أرسل التقييم', key: const ValueKey('sendRate'), full: true, busy: busy, onTap: stars == 0 ? null : _send)),
+    ]);
+    final done = Column(key: const ValueKey('d'), mainAxisSize: MainAxisSize.min, children: [
+      const SizedBox(height: 6),
+      Stars(value: stars, size: 34),
+      const SizedBox(height: 14),
+      Text('شكراً، وصل تقييمك', style: l.h(21, door ? FontWeight.w900 : FontWeight.w700, l.ink, 1.3)),
+      const SizedBox(height: 4),
+      Text('تقييمك يساعد المراجعين الآخرين.', style: l.b(14, FontWeight.w400, l.ink2, 1.5)),
+      const SizedBox(height: 20),
+      Btn('تمّ', key: const ValueKey('rateDone'), full: true, primary: false, height: 50, onTap: () => Navigator.of(context).maybePop()),
+    ]);
+    return Glass(
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
+        blur: true,
+        fill: l[C.glass].withValues(alpha: l.dark ? .86 : .90),
+        child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(_side, 10, _side, 34),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 40, height: 5, decoration: BoxDecoration(color: l.ink.withValues(alpha: .2), borderRadius: BorderRadius.circular(3))),
+              const SizedBox(height: 18),
+              AnimatedSize(
+                  duration: const Duration(milliseconds: 320),
+                  curve: Motion.out,
+                  alignment: Alignment.bottomCenter,
+                  child: AnimatedSwitcher(duration: const Duration(milliseconds: 260), child: sent ? done : form)),
+            ])));
   }
 }
