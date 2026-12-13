@@ -1,0 +1,8 @@
+{
+  "name": "clinic-iq-admin-tools",
+  "private": true,
+  "description": "أدوات بناء لوحة الأدمن. terser للتصغير (كما في موقع المالك)؛ الباقي للتوليد وقت التطوير فقط ولا يدخل الصفحة.",
+  "scripts": { "build": "node build.mjs", "icons": "node icons.mjs" },
+  "dependencies": { "terser": "5.36.0" },
+  "devDependencies": { "@phosphor-icons/core": "2.1.1" }
+}
