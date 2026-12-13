@@ -26,6 +26,13 @@ const labs = <Place>[
   (name: 'مختبر النخيل', sub: 'مختبر · الكرادة', status: 'يفتح 8:00 ص', open: false, fee: null, icon: Ph.flask, rate: '4.4'),
 ];
 
+/// مواعيد اليوم كما رتّبها الاستقبال: (الساعة، الدقيقة، المدّة بالدقائق، محجوز لمراجع آخر؟)
+const daySlots = <(int, int, int, bool)>[
+  (16, 0, 20, true), (16, 20, 20, false), (16, 40, 20, true), (17, 0, 30, false), (17, 30, 30, false), (18, 0, 20, true),
+  (18, 20, 40, false), (19, 0, 30, false), (19, 30, 30, false), (20, 0, 30, true), (20, 30, 30, false),
+];
+String clock(int h, int m) => '${h % 12 == 0 ? 12 : h % 12}:${m.toString().padLeft(2, '0')} ${h < 12 ? 'ص' : 'م'}';
+
 const _side = 20.0, _top = 50.0;
 const _bounce = BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
 
@@ -447,6 +454,18 @@ class _BookPageState extends State<BookPage> {
               Row(children: [day(0, 'اليوم', '12'), day(1, 'الأحد', '13'), day(2, 'الاثنين', '14'), day(3, 'الثلاثاء', '15'), day(4, 'الأربعاء', '16'), day(5, 'الجمعة', '18', off: true)]),
             ])),
         gap(18),
+        Stagger(
+            2,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: _label(l, 'الوقت')),
+                Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('المشطوب محجوز', style: l.b(12, FontWeight.w400, l.ink3, 1.3))),
+              ]),
+              cardGrid([
+                for (final (i, t) in daySlots.indexed) Pick(clock(t.$1, t.$2), key: ValueKey('slot$i'), on: i == app.slot, off: t.$4, block: true, onTap: () => app.set(() => app.slot = i)),
+              ], 4),
+            ])),
+        gap(18),
         const Stagger(2, child: Field('الاسم الكامل', value: 'علي حسين الربيعي')),
         gap(12),
         Stagger(
@@ -464,7 +483,7 @@ class _BookPageState extends State<BookPage> {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           ic(l, Ph.info, size: 17, color: l.ink3),
           const SizedBox(width: 8),
-          Expanded(child: Text('رقم دورك يطلع بعد التأكيد. الدفع عند الاستقبال.', style: l.b(12.5, FontWeight.w400, l.ink2, 1.4))),
+          Expanded(child: Text('الوقت يُحجز لك وحدك. رقم دورك يطلع بعد التأكيد، والدفع عند الاستقبال.', style: l.b(12.5, FontWeight.w400, l.ink2, 1.4))),
         ]),
       ]),
       Positioned(
@@ -500,10 +519,12 @@ class _BookingsState extends State<Bookings> {
       return SizedBox.square(dimension: 60, child: Glass(shape: const StarBorder8(), fill: live ? l.primary : l.ink.withValues(alpha: .10), shadow: live, child: Center(child: t)));
     }
 
-    Widget card(int i, String n, String place, String when, String st, Color c, {bool live = false, String? cta, bool rate = false}) {
+    Widget card(int i, String n, String place, String when, String st, Color c, (int, int) at, {bool live = false, String? cta, bool rate = false}) {
       final text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Expanded(child: Text(place, style: l.h(15, door ? FontWeight.w800 : FontWeight.w700, l.ink, 1.4))), StatusTag(st, c, live: live)]),
         Text(when, style: l.b(13, FontWeight.w400, l.ink2, 1.5)),
+        const SizedBox(height: 4),
+        BookedAt(at.$1, at.$2, label: 'الموعد'),
         if (cta != null) ...[const SizedBox(height: 10), Align(alignment: AlignmentDirectional.centerStart, child: Btn(cta, icon: Ph.ticket, height: 40, onTap: () => app.set(() => app.tab = 0)))],
         if (rate) ...[
           const SizedBox(height: 10),
@@ -537,19 +558,19 @@ class _BookingsState extends State<Bookings> {
               key: ValueKey(seg),
               children: seg == 0
                   ? [
-                      card(2, '14', 'عيادة د. نور العبيدي', 'اليوم · السبت 12 كانون الأول', 'حاجز', liveC, live: true, cta: 'تابع دورك'),
-                      card(3, '7', 'مختبر دجلة للتحاليل', 'الثلاثاء 15 كانون الأول · تحليل دم', 'حاجز', liveC, live: true),
+                      card(2, '14', 'عيادة د. نور العبيدي', 'اليوم · السبت 12 كانون الأول', 'حاجز', liveC, (17, 30), live: true, cta: 'تابع دورك'),
+                      card(3, '7', 'مختبر دجلة للتحاليل', 'الثلاثاء 15 كانون الأول · تحليل دم', 'حاجز', liveC, (9, 0), live: true),
                     ]
                   : [
-                      card(0, '5', 'عيادة د. سلام كريم', 'السبت 5 كانون الأول', 'انتهى', l.ok, rate: true),
-                      card(1, '21', 'عيادة د. عمر حسن', 'الاثنين 30 تشرين الثاني', 'لم يحضر', l.bad),
-                      card(2, '9', 'عيادة د. هدى الجبوري', 'الأربعاء 18 تشرين الثاني', 'ملغى', l.ink3),
+                      card(0, '5', 'عيادة د. سلام كريم', 'السبت 5 كانون الأول', 'انتهى', l.ok, (16, 5), rate: true),
+                      card(1, '21', 'عيادة د. عمر حسن', 'الاثنين 30 تشرين الثاني', 'لم يحضر', l.bad, (11, 30)),
+                      card(2, '9', 'عيادة د. هدى الجبوري', 'الأربعاء 18 تشرين الثاني', 'ملغى', l.ink3, (18, 45)),
                     ])),
       if (seg == 0) ...[
         gap(6),
         Stagger(4, child: _label(l, 'السابقة')),
-        card(5, '5', 'عيادة د. سلام كريم', 'السبت 5 كانون الأول', 'انتهى', l.ok),
-        card(6, '21', 'عيادة د. عمر حسن', 'الاثنين 30 تشرين الثاني', 'لم يحضر', l.bad),
+        card(5, '5', 'عيادة د. سلام كريم', 'السبت 5 كانون الأول', 'انتهى', l.ok, (16, 5)),
+        card(6, '21', 'عيادة د. عمر حسن', 'الاثنين 30 تشرين الثاني', 'لم يحضر', l.bad, (11, 30)),
       ],
     ]);
   }
@@ -643,6 +664,9 @@ class Account extends StatelessWidget {
         row(Ph.shieldCheck, 'الخصوصية'),
         row(Ph.trash, 'حذف الحساب وبياناتي', color: l.bad),
       ]),
+      group(5, [
+        row(Ph.calendarDots, 'معاينة: واجهة الاستقبال', sub: 'للنموذج فقط — ترتيب أوقات المواعيد', first: true, key: const ValueKey('desk'), onTap: () => _push(context, const DeskPage())),
+      ]),
       Center(child: Text('Clinic IQ · كلينك آي كيو', style: l.b(12.5, FontWeight.w500, l.ink3, 1.4))),
       Center(child: Text('© GOOGA', textDirection: TextDirection.ltr, style: l.b(12, FontWeight.w400, l.ink3, 1.4))),
     ]);
@@ -689,7 +713,7 @@ class _SupportPageState extends State<SupportPage> {
           1,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _label(l, 'نوع المشكلة'),
-            Wrap(spacing: 8, runSpacing: 8, children: [for (final (i, k) in kinds.indexed) Pick(k, key: ValueKey('kind$i'), on: i == kind, onTap: () => setState(() => kind = i))]),
+            cardGrid([for (final (i, k) in kinds.indexed) Pick(k, key: ValueKey('kind$i'), on: i == kind, block: true, onTap: () => setState(() => kind = i))], 3),
           ])),
       gap(20),
       const Stagger(2, child: Field('اشرح المشكلة', hint: 'اكتب ما حدث، وفي أي عيادة أو حجز.', lines: 4)),
@@ -808,10 +832,10 @@ class _RateSheetState extends State<RateSheet> {
               : Padding(
                   padding: const EdgeInsets.only(top: 18),
                   child: Column(children: [
-                    Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
+                    cardGrid([
                       for (final (i, t) in (stars >= 4 ? good : bad).indexed)
-                        Pick(t, key: ValueKey('tag$i'), on: tags.contains(t), onTap: () => setState(() => tags.contains(t) ? tags.remove(t) : tags.add(t))),
-                    ]),
+                        Pick(t, key: ValueKey('tag$i'), on: tags.contains(t), block: true, onTap: () => setState(() => tags.contains(t) ? tags.remove(t) : tags.add(t))),
+                    ], 2),
                     const SizedBox(height: 14),
                     const Field('ملاحظة (اختياري)', hint: 'لا تكتب معلومات طبية.', lines: 2),
                   ]))),
@@ -842,6 +866,187 @@ class _RateSheetState extends State<RateSheet> {
                   curve: Motion.out,
                   alignment: Alignment.bottomCenter,
                   child: AnimatedSwitcher(duration: const Duration(milliseconds: 260), child: sent ? done : form)),
+            ])));
+  }
+}
+
+// ---------------------------------------------------------------- واجهة الاستقبال: ترتيب أوقات المواعيد
+// الاستقبال يضع كل موعد ومدّته، يكرّره أسبوعياً، ويلغيه. الموعد المحجوز لمراجع لا يُحجز لغيره (يفرضه الخادم).
+typedef DeskSlot = ({int h, int m, int min, String? who, bool cancelled, bool weekly});
+
+class DeskPage extends StatefulWidget {
+  const DeskPage({super.key});
+  @override
+  State<DeskPage> createState() => _DeskPageState();
+}
+
+class _DeskPageState extends State<DeskPage> {
+  static const names = ['حسين كاظم', 'زهراء محمد', 'مصطفى جواد', 'رقية سعد'];
+  int day = 0;
+  late final slots = <DeskSlot>[
+    for (final (i, t) in daySlots.indexed) (h: t.$1, m: t.$2, min: t.$3, who: t.$4 ? names[i % names.length] : (i == 4 ? 'علي الربيعي' : null), cancelled: false, weekly: i.isEven),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final l = lk(context), door = l.kind == Kind.door;
+    final booked = slots.where((s) => s.who != null && !s.cancelled).length, open = slots.where((s) => s.who == null && !s.cancelled).length;
+    Widget dayChip(int i, String d, String n) {
+      final on = day == i, shape = ctlShape(l, door: 13, abbasi: 10);
+      return Expanded(
+          child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: Press(
+                  onTap: () => setState(() => day = i),
+                  shape: shape,
+                  scale: .92,
+                  child: Glass(
+                      shape: shape,
+                      fill: on ? l.primary : null,
+                      thin: !on,
+                      shadow: on,
+                      child: SizedBox(
+                          height: 60,
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            Text(d, style: l.b(11, FontWeight.w500, on ? l.onPrimary : l.ink, 1.2)),
+                            Text(n, style: l.h(18, door ? FontWeight.w900 : FontWeight.w700, on ? l.onPrimary : l.ink, 1.25)),
+                          ]))))));
+    }
+
+    Widget rowOf(int i, DeskSlot s) {
+      final dim = s.cancelled;
+      return Container(
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: l.line))),
+          child: Opacity(
+              opacity: dim ? .5 : 1,
+              child: Row(children: [
+                SizedBox(
+                    width: 78,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(clock(s.h, s.m), style: l.h(15.5, door ? FontWeight.w800 : FontWeight.w700, l.ink, 1.3).copyWith(decoration: dim ? TextDecoration.lineThrough : null)),
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text('${s.min} دقيقة', style: l.b(12, FontWeight.w500, l.ink3, 1.3)),
+                        if (s.weekly) ...[const SizedBox(width: 5), ic(l, Ph.repeat, size: 13, color: l.ink3, style: IconStyle.bold)],
+                      ]),
+                    ])),
+                Expanded(
+                    child: s.cancelled
+                        ? Text('ملغى', style: l.b(13.5, FontWeight.w700, l.bad, 1.3))
+                        : s.who != null
+                            ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(s.who!, style: l.b(14.5, FontWeight.w700, l.ink, 1.3)),
+                                Text('محجوز', style: l.b(12, FontWeight.w500, door ? l.ink2 : l.primary, 1.3)),
+                              ])
+                            : const StatusDot('متاح')),
+                Press(
+                    key: ValueKey('cancel$i'),
+                    onTap: () => setState(() => slots[i] = (h: s.h, m: s.m, min: s.min, who: s.who, cancelled: !s.cancelled, weekly: s.weekly)),
+                    scale: .88,
+                    child: SizedBox.square(dimension: 44, child: Center(child: ic(l, s.cancelled ? Ph.arrowCounterClockwise : Ph.x, size: 19, color: s.cancelled ? l.ink2 : l.bad, style: IconStyle.bold)))),
+              ])));
+    }
+
+    return Stack(children: [
+      ListView(physics: _bounce, padding: const EdgeInsetsDirectional.fromSTEB(_side, _top, _side, 130), children: [
+        _topBar(context, 'مواعيد العيادة'),
+        gap(10),
+        Stagger(0, child: Text('عيادة د. نور العبيدي · واجهة الاستقبال', style: l.b(14, FontWeight.w400, l.ink2, 1.5))),
+        gap(16),
+        Stagger(1, child: Row(children: [dayChip(0, 'اليوم', '12'), dayChip(1, 'الأحد', '13'), dayChip(2, 'الاثنين', '14'), dayChip(3, 'الثلاثاء', '15'), dayChip(4, 'الأربعاء', '16'), dayChip(5, 'الخميس', '17')])),
+        gap(16),
+        Stagger(
+            2,
+            child: Row(children: [
+              Roll('${slots.length} موعداً', l.b(13, FontWeight.w700, l.ink, 1.3)),
+              Text('  ·  ', style: l.b(13, FontWeight.w400, l.ink3, 1.3)),
+              Roll('$booked محجوزة', l.b(13, FontWeight.w500, l.ink2, 1.3)),
+              Text('  ·  ', style: l.b(13, FontWeight.w400, l.ink3, 1.3)),
+              Roll('$open متاحة', l.b(13, FontWeight.w500, l.ok, 1.3)),
+            ])),
+        gap(10),
+        Stagger(3, child: Surface(padding: const EdgeInsetsDirectional.fromSTEB(16, 2, 4, 2), child: Column(children: [for (final (i, s) in slots.indexed) rowOf(i, s)]))),
+      ]),
+      Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: _bottomBar(Btn('أضف موعداً', key: const ValueKey('addSlot'), icon: Ph.plus, full: true, onTap: () async {
+            final s = await showSheet<DeskSlot>(context, const SlotSheet());
+            if (s != null) setState(() => slots.add(s));
+          }))),
+    ]);
+  }
+}
+
+/// ورقة «موعد جديد»: الوقت، المدّة التي يحتاجها الموعد، والتكرار الأسبوعي بأيامه.
+class SlotSheet extends StatefulWidget {
+  const SlotSheet({super.key});
+  @override
+  State<SlotSheet> createState() => _SlotSheetState();
+}
+
+class _SlotSheetState extends State<SlotSheet> {
+  static const mins = [10, 15, 20, 30, 45, 60], days = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+  int h = 21, m = 0, dur = 2;
+  bool weekly = false;
+  final on = <int>{0};
+
+  void _shift(int by) => setState(() {
+        final t = (h * 60 + m + by).clamp(6 * 60, 23 * 60 + 50);
+        h = t ~/ 60;
+        m = t % 60;
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = lk(context), door = l.kind == Kind.door;
+    Widget lbl(String t) => Align(alignment: AlignmentDirectional.centerStart, child: _label(l, t));
+    return Glass(
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
+        blur: true,
+        fill: l[C.glass].withValues(alpha: l.dark ? .86 : .90),
+        child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(_side, 10, _side, 34),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 40, height: 5, decoration: BoxDecoration(color: l.ink.withValues(alpha: .2), borderRadius: BorderRadius.circular(3))),
+              const SizedBox(height: 16),
+              Text('موعد جديد', style: l.h(21, door ? FontWeight.w900 : FontWeight.w700, l.ink, 1.3)),
+              const SizedBox(height: 16),
+              lbl('الوقت'),
+              Row(children: [
+                IconBtn(Ph.minus, key: const ValueKey('tMinus'), onTap: () => _shift(-10)),
+                Expanded(child: Center(child: Roll(clock(h, m), l.h(30, door ? FontWeight.w900 : FontWeight.w700, l.ink, 1.2)))),
+                IconBtn(Ph.plus, key: const ValueKey('tPlus'), onTap: () => _shift(10)),
+              ]),
+              const SizedBox(height: 16),
+              lbl('كم يحتاج هذا الموعد؟'),
+              cardGrid([for (final (i, v) in mins.indexed) Pick('$v دقيقة', key: ValueKey('dur$i'), on: i == dur, block: true, onTap: () => setState(() => dur = i))], 3),
+              const SizedBox(height: 14),
+              Press(
+                  key: const ValueKey('weekly'),
+                  onTap: () => setState(() => weekly = !weekly),
+                  scale: .985,
+                  child: Row(children: [
+                    ic(l, Ph.repeat, size: 21, color: door ? l.ink : l.primary),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text('كرّره كل أسبوع', style: l.b(15, FontWeight.w600, l.ink, 1.35))),
+                    Toggle(on: weekly),
+                  ])),
+              AnimatedSize(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Motion.out,
+                  alignment: Alignment.topCenter,
+                  child: !weekly
+                      ? const SizedBox(width: double.infinity)
+                      : Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          // الأيام بأسمائها في شبكة 4 + 3: بطاقات متساوية، والاسم لا يخرج من بطاقته
+                          child: cardGrid([
+                            for (final (i, d) in days.indexed) Pick(d, key: ValueKey('wd$i'), on: on.contains(i), block: true, onTap: () => setState(() => on.contains(i) ? on.remove(i) : on.add(i))),
+                          ], 4))),
+              const SizedBox(height: 18),
+              Btn('أضف الموعد', key: const ValueKey('saveSlot'), full: true, onTap: () => Navigator.of(context).pop<DeskSlot>((h: h, m: m, min: mins[dur], who: null, cancelled: false, weekly: weekly))),
             ])));
   }
 }

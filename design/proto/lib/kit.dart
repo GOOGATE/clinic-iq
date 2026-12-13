@@ -148,25 +148,42 @@ class IconBtn extends StatelessWidget {
 }
 
 // ------------------------------------------------------------------ الشريحة والتبديل
+/// شبكة بطاقات متساوية: [cols] في السطر، 8 بينها؛ السطر الأخير يُكمَّل بخانات فارغة فتبقى الأعمدة مصطفّة.
+Widget cardGrid(List<Widget> cells, int cols) => Column(children: [
+      for (var r = 0; r < cells.length; r += cols)
+        Padding(
+            padding: EdgeInsets.only(top: r == 0 ? 0 : 8),
+            child: Row(children: [
+              for (var c = 0; c < cols; c++) ...[if (c > 0) const SizedBox(width: 8), Expanded(child: r + c < cells.length ? cells[r + c] : const SizedBox())],
+            ])),
+    ]);
+
 class Pick extends StatelessWidget {
-  const Pick(this.label, {super.key, this.on = false, this.onTap});
+  const Pick(this.label, {super.key, this.on = false, this.onTap, this.off = false, this.block = false});
   final String label;
   final bool on;
   final VoidCallback? onTap;
+
+  /// غير متاح (وقت حجزه مراجع آخر): باهت ومشطوب ولا يُضغط.
+  final bool off;
+
+  /// بطاقة في شبكة: تملأ عرض خانتها بارتفاع 44، والنصّ في الوسط ويصغر إن ضاق فلا يخرج منها.
+  final bool block;
   @override
   Widget build(BuildContext context) {
     final l = lk(context), shape = ctlShape(l, door: 10, abbasi: 8);
-    return Press(
-        onTap: onTap,
+    final text = Text(label,
+        maxLines: 1,
+        style: l.b(13.5, on ? FontWeight.w700 : FontWeight.w500, on ? l.onPrimary : (off ? l.ink3 : l.ink2), 1.3).copyWith(decoration: off ? TextDecoration.lineThrough : null, decorationColor: l.ink3));
+    final chip = Glass(
         shape: shape,
-        scale: .94,
-        child: Glass(
-            shape: shape,
-            thin: !on,
-            shadow: false,
-            fill: on ? l.primary : null,
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-            child: Text(label, style: l.b(13.5, on ? FontWeight.w700 : FontWeight.w500, on ? l.onPrimary : l.ink2, 1.3))));
+        thin: !on,
+        shadow: false,
+        fill: on ? l.primary : null,
+        padding: EdgeInsets.symmetric(horizontal: block ? 6 : 15, vertical: block ? 0 : 9),
+        child: block ? SizedBox(height: 44, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: text))) : text);
+    if (off) return Opacity(opacity: .55, child: chip);
+    return Press(onTap: onTap, shape: shape, scale: .94, child: chip);
   }
 }
 
@@ -378,7 +395,7 @@ class QueueHero extends StatelessWidget {
 
   // وصل زجاجي كهرماني مثقوب الجانبين؛ الرقم 108 والعدّاد يتبدّل حيّاً
   Widget _door(Look l) {
-    final fg = l.onAccent, shape = const TicketBorder(172);
+    final fg = l.onAccent, shape = const TicketBorder(190);
     return Press(
       onTap: onTap,
       shape: shape,
@@ -389,20 +406,23 @@ class QueueHero extends StatelessWidget {
         fill: l.accent.withValues(alpha: .90),
         child: Column(children: [
           SizedBox(
-            height: 172,
+            height: 190,
             child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 24, 4),
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 18, 24, 6),
               child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
                   Text('رقم دورك', style: l.b(14, FontWeight.w700, fg, 1.2)),
-                  Text('14', style: l.h(108, FontWeight.w900, fg, 1.05)),
+                  const SizedBox(height: 10), // الرقم لا يلامس عنوانه
+                  Text('14', style: l.h(104, FontWeight.w900, fg, 1.0)),
                 ]),
                 const Spacer(),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 18),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
                     Text(ahead == 0 ? 'دورك' : 'أمامك', style: l.b(13, FontWeight.w600, fg, 1.2)),
+                    const SizedBox(height: 4),
                     Roll(ahead == 0 ? 'الآن' : '$ahead', l.h(ahead == 0 ? 32 : 46, FontWeight.w900, fg, 1.15)),
+                    const SizedBox(height: 2),
                     Text(ahead == 0 ? 'تفضّل' : 'مراجعين', style: l.b(13, FontWeight.w600, fg, 1.2)),
                   ]),
                 ),
@@ -417,6 +437,8 @@ class QueueHero extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('عيادة د. نور العبيدي', style: l.h(16, FontWeight.w800, fg, 1.3)),
                 Text('باطنية · الكرادة', style: l.b(13, FontWeight.w500, fg.withValues(alpha: .78), 1.4)),
+                const SizedBox(height: 5),
+                BookedAt(17, 30, color: fg, label: 'موعدك اليوم'),
               ])),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -485,6 +507,8 @@ class QueueHero extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('عيادة د. نور العبيدي', style: l.h(14, FontWeight.w700, l.ink, 1.5)),
               Text('باطنية · الكرادة', style: l.b(12.5, FontWeight.w400, l.ink2, 1.4)),
+              const SizedBox(height: 4),
+              const BookedAt(17, 30, label: 'موعدك اليوم'),
             ])),
             ic(l, Ph.caretLeft, size: 18, color: l.ink3, style: IconStyle.bold),
           ]),
@@ -675,6 +699,47 @@ class _Edge extends CustomPainter {
 
   @override
   bool shouldRepaint(_Edge o) => o.v != v;
+}
+
+// ------------------------------------------------------------------ ساعة وقت الحجز
+/// ساعة صغيرة بعقربين على وقت الموعد المحجوز، وبجانبها الوقت مكتوباً (12 ساعة ص/م).
+class BookedAt extends StatelessWidget {
+  const BookedAt(this.hour, this.minute, {super.key, this.color, this.label = 'موعدك'});
+  final int hour, minute;
+  final Color? color;
+  final String label;
+  @override
+  Widget build(BuildContext context) {
+    final l = lk(context), c = color ?? l.ink2;
+    final h12 = hour % 12 == 0 ? 12 : hour % 12, mm = minute.toString().padLeft(2, '0');
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      CustomPaint(size: const Size.square(18), painter: _Clock(hour, minute, c)),
+      const SizedBox(width: 7),
+      Text('$label $h12:$mm ${hour < 12 ? 'ص' : 'م'}', style: l.b(12.5, FontWeight.w600, c, 1.3)),
+    ]);
+  }
+}
+
+class _Clock extends CustomPainter {
+  _Clock(this.h, this.m, this.color);
+  final int h, m;
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size s) {
+    final c = s.center(Offset.zero), r = s.width / 2 - 1;
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.7
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    canvas.drawCircle(c, r, p);
+    Offset at(double turns, double len) => c + Offset(math.sin(turns * 2 * math.pi), -math.cos(turns * 2 * math.pi)) * len;
+    canvas.drawLine(c, at((h % 12 + m / 60) / 12, r * .50), p); // عقرب الساعات
+    canvas.drawLine(c, at(m / 60, r * .74), p..strokeWidth = 1.4); // عقرب الدقائق
+  }
+
+  @override
+  bool shouldRepaint(_Clock o) => o.h != h || o.m != m || o.color != color;
 }
 
 // ------------------------------------------------------------------ النجوم

@@ -63,7 +63,10 @@ class _GlassPaint extends CustomPainter {
     // 3) اللمعة: ضوء يسقط من الزاوية العليا
     final sx = dir == TextDirection.rtl ? s.width * .78 : s.width * .22;
     final sheen = Rect.fromCenter(center: Offset(sx, 0), width: s.width * 1.5, height: s.height.clamp(0, 190) * 1.3);
-    canvas.drawPath(path, Paint()..shader = RadialGradient(colors: [l[C.spec].withValues(alpha: l[C.spec].a * (fill == null ? 1 : .55)), l[C.spec].withValues(alpha: 0)]).createShader(sheen));
+    // على زرّ ملوَّن صغير تبدو اللمعة بقعة: تُرسم للزجاج الأبيض وللسطوح الملوّنة الكبيرة (وصل الدور) فقط
+    if (fill == null || s.height > 100) {
+      canvas.drawPath(path, Paint()..shader = RadialGradient(colors: [l[C.spec].withValues(alpha: l[C.spec].a * (fill == null ? 1 : .55)), l[C.spec].withValues(alpha: 0)]).createShader(sheen));
+    }
     // 4) الحافّة: مضيئة من جهة الضوء وتخفت في الجهة المقابلة
     canvas.drawPath(
         path,

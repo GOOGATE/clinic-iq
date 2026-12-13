@@ -116,7 +116,8 @@ void main() {
     }
   });
 
-  for (final kind in Kind.values) {
+  // الهويّة المختارة «الدور» فقط (قرار المالك 2026-12-13)
+  for (final kind in const [Kind.door]) {
     if (video) {
       // ------------------------------------------------------------ الفيديو: جولة واحدة متّصلة، تنتهي بالوضع الداكن
       testWidgets('video ${kind.name}', (t) async {
@@ -161,6 +162,10 @@ void main() {
         await r.hold(1.6);
         await r.tap(k('day2'));
         await r.hold(.7);
+        await r.tap(k('slot6')); // اختيار الوقت
+        await r.hold(.5);
+        await r.tap(k('slot4'));
+        await r.hold(.6);
         // ضغطة قصيرة: التعبئة تتقدّم ثم تتراجع؛ ثم ضغط مطوّل حتى الاكتمال
         var g = await t.startGesture(t.getCenter(k('confirm')));
         await r.hold(.4);
@@ -194,6 +199,28 @@ void main() {
         await r.hold(2.8);
         await r.tap(k('supportBack'));
         await r.hold(1.2);
+        await r.drag(const Offset(200, 600), const Offset(0, -300), seconds: .5);
+        await r.hold(.6);
+        await r.tap(k('desk')); // واجهة الاستقبال: ترتيب المواعيد
+        await r.hold(2);
+        await r.tap(k('cancel1')); // إلغاء موعد
+        await r.hold(1);
+        await r.tap(k('addSlot'));
+        await r.hold(1.3);
+        await r.tap(k('tPlus'));
+        await r.hold(.5);
+        await r.tap(k('dur3')); // المدّة
+        await r.hold(.5);
+        await r.tap(k('weekly')); // تكرار أسبوعي
+        await r.hold(.8);
+        await r.tap(k('wd2'));
+        await r.hold(.6);
+        await r.tap(k('saveSlot'));
+        await r.hold(1.6);
+        await r.tap(k('back'));
+        await r.hold(1.2);
+        await r.drag(const Offset(200, 300), const Offset(0, 300), seconds: .4);
+        await r.hold(.6);
         await r.tap(k('notif'));
         await r.hold(.6);
         await r.tap(k('theme')); // إلى الداكن
@@ -224,6 +251,14 @@ void main() {
           await r.still('place');
           await r.tap(k('book'));
           await r.hold(2);
+          await r.tap(k('slot0')); // وقت محجوز: لا يُختار
+          await r.hold(.3);
+          expect(r.app.slot, 4, reason: 'وقت محجوز اختير');
+          await r.tap(k('slot6'));
+          await r.hold(.5);
+          expect(r.app.slot, 6);
+          await r.tap(k('slot4'));
+          await r.hold(.5);
           await r.still('book');
           final g = await t.startGesture(t.getCenter(k('confirm')));
           await r.hold(.55);
@@ -261,6 +296,27 @@ void main() {
           await r.hold(2.4);
           expect(find.text('وصلت مشكلتك'), findsOneWidget, reason: 'البلاغ لم يُرسَل');
           await r.still('sent');
+          await r.tap(k('supportBack'));
+          await r.hold(1.2);
+          await r.drag(const Offset(200, 600), const Offset(0, -300), seconds: .4);
+          await r.hold(.8);
+          await r.tap(k('desk'));
+          await r.hold(2);
+          await r.still('desk');
+          await r.tap(k('addSlot'));
+          await r.hold(1.4);
+          await r.tap(k('dur3'));
+          await r.tap(k('weekly'));
+          await r.hold(.8);
+          await r.tap(k('wd2'));
+          await r.hold(.5);
+          await r.still('slot');
+          await r.tap(k('saveSlot'));
+          await r.hold(1.4);
+          expect(find.text('12 موعداً'), findsOneWidget, reason: 'الموعد الجديد لم يُضَف');
+          await r.tap(k('cancel1'));
+          await r.hold(.8);
+          expect(find.text('ملغى'), findsOneWidget, reason: 'الإلغاء لم يحدث');
           expect(t.takeException(), isNull);
           await r.close();
         });
