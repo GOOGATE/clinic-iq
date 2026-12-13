@@ -773,14 +773,14 @@ class Stars extends StatelessWidget {
   }
 }
 
-/// خمس نجوم تمتلئ بمعدّل تقييم المراجعين — عرض فقط، في صفحة المكان وحدها (قرار المالك 2026-12-13).
+/// خمس نجوم تمتلئ بمعدّل تقييم المراجعين — عرض فقط، جنب اسم المكان في البطاقة والصفحة (قرار المالك 2026-12-13).
 class RatingLine extends StatelessWidget {
-  const RatingLine(this.avg, {super.key});
-  final double avg;
+  const RatingLine(this.avg, {super.key, this.size = 18});
+  final double avg, size;
   @override
   Widget build(BuildContext context) {
     final l = lk(context);
-    Widget row(Color c, IconStyle s) => Row(mainAxisSize: MainAxisSize.min, children: [for (var i = 0; i < 5; i++) ic(l, Ph.star, size: 18, color: c, style: s)]);
+    Widget row(Color c, IconStyle s) => Row(mainAxisSize: MainAxisSize.min, children: [for (var i = 0; i < 5; i++) ic(l, Ph.star, size: size, color: c, style: s)]);
     return Semantics(
         label: 'التقييم $avg من 5',
         child: Stack(children: [

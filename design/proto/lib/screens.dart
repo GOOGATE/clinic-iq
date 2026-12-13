@@ -12,18 +12,18 @@ import 'look.dart';
 import 'motion.dart';
 import 'shapes.dart';
 
-typedef Place = ({String name, String sub, String status, bool open, String? fee, Ico icon, String rate});
+typedef Place = ({String name, String sub, String status, bool open, String? fee, Ico icon, double rate});
 
 const clinics = <Place>[
-  (name: 'عيادة د. سلام كريم', sub: 'أطفال · المنصور', status: 'مفتوحة الآن', open: true, fee: '20,000', icon: Ph.baby, rate: '4.7'),
-  (name: 'عيادة د. عمر حسن', sub: 'أسنان · الكرادة', status: 'تفتح 4:00 م', open: false, fee: '15,000', icon: Ph.tooth, rate: '4.6'),
-  (name: 'عيادة د. نور العبيدي', sub: 'باطنية · الكرادة', status: 'مفتوحة الآن', open: true, fee: '25,000', icon: Ph.stethoscope, rate: '4.8'),
-  (name: 'عيادة د. هدى الجبوري', sub: 'نسائية · الجادرية', status: 'مفتوحة الآن', open: true, fee: '25,000', icon: Ph.heartbeat, rate: '4.9'),
+  (name: 'عيادة د. سلام كريم', sub: 'أطفال · المنصور', status: 'مفتوحة الآن', open: true, fee: '20,000', icon: Ph.baby, rate: 4.5),
+  (name: 'عيادة د. عمر حسن', sub: 'أسنان · الكرادة', status: 'تفتح 4:00 م', open: false, fee: '15,000', icon: Ph.tooth, rate: 3.5),
+  (name: 'عيادة د. نور العبيدي', sub: 'باطنية · الكرادة', status: 'مفتوحة الآن', open: true, fee: '25,000', icon: Ph.stethoscope, rate: 4.8),
+  (name: 'عيادة د. هدى الجبوري', sub: 'نسائية · الجادرية', status: 'مفتوحة الآن', open: true, fee: '25,000', icon: Ph.heartbeat, rate: 4.0),
 ];
 const labs = <Place>[
-  (name: 'مختبر بابل للتحاليل', sub: 'مختبر · المنصور', status: 'مفتوح الآن', open: true, fee: null, icon: Ph.flask, rate: '4.5'),
-  (name: 'مختبر دجلة للتحاليل', sub: 'مختبر · زيونة', status: 'مفتوح الآن', open: true, fee: null, icon: Ph.flask, rate: '4.7'),
-  (name: 'مختبر النخيل', sub: 'مختبر · الكرادة', status: 'يفتح 8:00 ص', open: false, fee: null, icon: Ph.flask, rate: '4.4'),
+  (name: 'مختبر بابل للتحاليل', sub: 'مختبر · المنصور', status: 'مفتوح الآن', open: true, fee: null, icon: Ph.flask, rate: 4.2),
+  (name: 'مختبر دجلة للتحاليل', sub: 'مختبر · زيونة', status: 'مفتوح الآن', open: true, fee: null, icon: Ph.flask, rate: 4.7),
+  (name: 'مختبر النخيل', sub: 'مختبر · الكرادة', status: 'يفتح 8:00 ص', open: false, fee: null, icon: Ph.flask, rate: 3.0),
 ];
 
 /// مواعيد اليوم كما رتّبها الاستقبال: (الساعة، الدقيقة، المدّة بالدقائق، محجوز لمراجع آخر؟)
@@ -78,7 +78,7 @@ class GovChip extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------- بطاقة المكان (عرض محايد: بلا تقييم ولا ترتيب تفضيل)
+// ---------------------------------------------------------------- بطاقة المكان (النجوم جنب الاسم — المالك 2026-12-13؛ لا ترتيب بالتقييم)
 class PlaceCard extends StatelessWidget {
   const PlaceCard(this.p, {super.key, this.onTap});
   final Place p;
@@ -93,19 +93,23 @@ class PlaceCard extends StatelessWidget {
           padding: EdgeInsets.zero,
           child: IntrinsicHeight(
               child: Row(children: [
-            Padding(padding: const EdgeInsets.all(12), child: IconBox(p.icon)),
+            Padding(padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 10, 12), child: IconBox(p.icon)),
             Expanded(
                 child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    padding: const EdgeInsetsDirectional.fromSTEB(0, 11, 7, 11),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(p.name, style: l.h(15.5, FontWeight.w800, l.ink, 1.35)),
+                      Row(children: [
+                        Flexible(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: l.h(15.5, FontWeight.w800, l.ink, 1.35))),
+                        const SizedBox(width: 5),
+                        RatingLine(p.rate, size: 10.5),
+                      ]),
                       Text(p.sub, style: l.b(13, FontWeight.w400, l.ink2, 1.4)),
                       const SizedBox(height: 5),
                       status,
                     ]))),
             CustomPaint(painter: Dashes(l.ink3.withValues(alpha: .5), vertical: true), child: const SizedBox(width: 1.5, height: double.infinity)),
             SizedBox(
-                width: 86,
+                width: 72,
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Text(p.fee ?? 'تحاليل', style: l.h(p.fee == null ? 13.5 : 16.5, FontWeight.w900, l.ink, 1.2)),
                   Text(p.fee == null ? 'حسب التحليل' : 'د.ع', style: l.b(11, FontWeight.w500, l.ink3, 1.4)),
@@ -337,12 +341,13 @@ class PlacePage extends StatelessWidget {
               const SizedBox(width: 16),
               Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('عيادة د. نور العبيدي', style: l.h(21, door ? FontWeight.w900 : FontWeight.w700, l.ink, 1.35)),
+                Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
+                  Text('عيادة د. نور العبيدي', style: l.h(21, door ? FontWeight.w900 : FontWeight.w700, l.ink, 1.35)),
+                  const RatingLine(4.8, size: 16),
+                ]),
                 Text('عيادة · باطنية', style: l.b(14, FontWeight.w400, l.ink2, 1.4)),
                 const SizedBox(height: 6),
                 const StatusDot('مفتوحة الآن · تغلق 9:00 م'),
-                const SizedBox(height: 5),
-                const RatingLine(4.3),
               ])),
             ])),
         gap(18),
