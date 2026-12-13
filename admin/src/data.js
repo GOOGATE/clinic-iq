@@ -28,6 +28,9 @@ const GOVS = [
   ['wasit', 'واسط', 'Wasit', ['الكوت', 'الصويرة', 'العزيزية']],
 ].map(([id, ar, en, districts], i) => ({ id, ar, en, districts, on: true, order: i + 1 }));
 
+// مركز كل محافظة (تقريبي) — للدبّوس على الخريطة
+const GOV_AT = { baghdad: [33.31, 44.37], basra: [30.51, 47.81], nineveh: [36.34, 43.13], erbil: [36.19, 44.01], najaf: [32.0, 44.34], karbala: [32.61, 44.02], sulaymaniyah: [35.56, 45.43], duhok: [36.87, 42.99], kirkuk: [35.47, 44.39], anbar: [33.42, 43.3], babil: [32.48, 44.43], diyala: [33.75, 44.64], dhiqar: [31.04, 46.26], maysan: [31.84, 47.14], muthanna: [31.31, 45.28], qadisiyah: [31.99, 44.93], saladin: [34.6, 43.68], wasit: [32.5, 45.82] };
+
 const SPECS = [
   ['internal', 'باطنية', 'Internal medicine', 'stethoscope'], ['peds', 'أطفال', 'Pediatrics', 'baby'], ['dental', 'أسنان', 'Dentistry', 'tooth'],
   ['derm', 'جلدية', 'Dermatology', 'hand'], ['obgyn', 'نسائية وتوليد', 'Obstetrics & gynecology', 'heartbeat'], ['eye', 'عيون', 'Ophthalmology', 'eye'],
@@ -70,7 +73,7 @@ const DB = (() => {
       id: i, type: lab ? 'lab' : 'clinic', spec: sp ? sp.id : null,
       name: lab ? `مختبر ${pick(labNames)} للتحاليل` : `عيادة د. ${doc.name.split(' ')[0]} ${doc.name.split(' ').pop()}`,
       owner: doc.name, gov: g.id, district: pick(g.districts), address: `شارع ${ri(1, 60)}، قرب ${pick(['الجامع الكبير', 'ساحة التحرير', 'المستشفى التعليمي', 'السوق المركزي', 'مجمّع الأطباء', 'دائرة البريد'])}`,
-      lat: 33.3 + (r() - .5) * .2, lng: 44.4 + (r() - .5) * .2,
+      lat: +(GOV_AT[g.id][0] + (r() - .5) * .1).toFixed(5), lng: +(GOV_AT[g.id][1] + (r() - .5) * .1).toFixed(5),
       phones: Array.from({ length: ri(1, 3) }, (_, k) => ({ n: phone(i * 7 + k), wa: k === 0 || r() < .4 })),
       days: r() < .7 ? 'sat-thu' : 'sat-wed', from: pick(['9:00 ص', '10:00 ص', '3:00 م', '4:00 م']), to: pick(['1:00 م', '8:00 م', '9:00 م', '10:00 م']),
       fee: lab ? null : pick([10, 15, 15, 20, 25, 25, 30, 35, 40, 50]) * 1000,

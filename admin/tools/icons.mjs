@@ -7,7 +7,7 @@ if (!pkg) throw new Error('شغّل npm ci في tools/ أولاً (أو عيّن
 const EXTRA = ['stethoscope', 'baby', 'tooth', 'hand', 'heartbeat', 'eye', 'bone', 'ear', 'heart', 'brain', 'drop', 'smiley', 'flask', 'star', 'ticket', 'check-circle', 'warning-circle', 'info', 'caret-up', 'caret-down', 'caret-up-down', 'caret-left', 'caret-right', 'trend-up', 'trend-down', 'warning', 'question', 'sun', 'moon', 'eye-slash', 'arrow-left', 'arrow-right'];
 const files = [...fs.readdirSync(src), ...fs.readdirSync(path.join(src, 'screens')).map(f => 'screens/' + f)].filter(f => f.endsWith('.js') && f !== 'icons.g.js');
 const names = new Set(EXTRA);
-for (const f of files) { const s = fs.readFileSync(path.join(src, f), 'utf8'); for (const m of s.matchAll(/(?:\bic\(|\bicon: |\bico: |\bico = |empty\(|: )'([a-z][a-z0-9-]+)'/g)) names.add(m[1]); }
+for (const f of files) { const s = fs.readFileSync(path.join(src, f), 'utf8'); for (const m of s.matchAll(/(?:\bic\(|\bicon: |\bico: |\bico = |empty\(|: )'([a-z][a-z0-9-]*)'/g)) names.add(m[1]); }
 const inner = file => fs.readFileSync(file, 'utf8').replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
 const out = {}, miss = [];
 for (const n of [...names].sort()) {

@@ -59,7 +59,6 @@ A.placeToggle = (d, el, e) => {
 };
 
 /* ---------------------------------------------------------------- نموذج المكان */
-const GOV_AT = { baghdad: [33.31, 44.37], basra: [30.51, 47.81], nineveh: [36.34, 43.13], erbil: [36.19, 44.01], najaf: [32.0, 44.34], karbala: [32.61, 44.02], sulaymaniyah: [35.56, 45.43], duhok: [36.87, 42.99], kirkuk: [35.47, 44.39], anbar: [33.42, 43.3], babil: [32.48, 44.43], diyala: [33.75, 44.64], dhiqar: [31.04, 46.26], maysan: [31.84, 47.14], muthanna: [31.31, 45.28], qadisiyah: [31.99, 44.93], saladin: [34.6, 43.68], wasit: [32.5, 45.82] };
 const PIN_SPAN = .16;   // الخريطة التقريبية تغطّي ±0.08 درجة حول مركز المحافظة
 const pinXY = f => { const c = GOV_AT[f.gov] || GOV_AT.baghdad; return [Math.min(96, Math.max(4, 50 + ((+f.lng - c[1]) / PIN_SPAN) * 100)), Math.min(92, Math.max(8, 50 - ((+f.lat - c[0]) / PIN_SPAN) * 100))]; };
 const placeBlank = () => ({ id: 0, type: 'clinic', name: '', owner: '', spec: '', gov: '', district: '', address: '', lat: GOV_AT.baghdad[0], lng: GOV_AT.baghdad[1], phones: [{ n: '', wa: true }], days: 'sat-thu', from: '16:00', to: '21:00', fee: '', on: true, shots: [] });
