@@ -773,20 +773,20 @@ class Stars extends StatelessWidget {
   }
 }
 
-/// «★ 4.8 · 126 تقييم» — عرض فقط.
+/// خمس نجوم تمتلئ بمعدّل تقييم المراجعين — عرض فقط، في صفحة المكان وحدها (قرار المالك 2026-12-13).
 class RatingLine extends StatelessWidget {
-  const RatingLine(this.avg, {super.key, this.count});
-  final String avg;
-  final int? count;
+  const RatingLine(this.avg, {super.key});
+  final double avg;
   @override
   Widget build(BuildContext context) {
     final l = lk(context);
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      ic(l, Ph.star, size: 14, color: l.kind == Kind.door ? l.accent : l[C.accent], style: IconStyle.fill),
-      const SizedBox(width: 4),
-      Text(avg, style: l.b(12.5, FontWeight.w700, l.ink, 1.3)),
-      if (count != null) Text(' · $count تقييم', style: l.b(12.5, FontWeight.w400, l.ink3, 1.3)),
-    ]);
+    Widget row(Color c, IconStyle s) => Row(mainAxisSize: MainAxisSize.min, children: [for (var i = 0; i < 5; i++) ic(l, Ph.star, size: 18, color: c, style: s)]);
+    return Semantics(
+        label: 'التقييم $avg من 5',
+        child: Stack(children: [
+          row(l.ink.withValues(alpha: .28), IconStyle.regular),
+          ClipRect(child: Align(alignment: AlignmentDirectional.centerStart, widthFactor: avg / 5, child: row(l.accent, IconStyle.fill))),
+        ]));
   }
 }
 

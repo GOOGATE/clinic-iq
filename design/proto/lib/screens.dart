@@ -101,7 +101,7 @@ class PlaceCard extends StatelessWidget {
                       Text(p.name, style: l.h(15.5, FontWeight.w800, l.ink, 1.35)),
                       Text(p.sub, style: l.b(13, FontWeight.w400, l.ink2, 1.4)),
                       const SizedBox(height: 5),
-                      Row(children: [status, const SizedBox(width: 12), RatingLine(p.rate)]),
+                      status,
                     ]))),
             CustomPaint(painter: Dashes(l.ink3.withValues(alpha: .5), vertical: true), child: const SizedBox(width: 1.5, height: double.infinity)),
             SizedBox(
@@ -124,7 +124,7 @@ class PlaceCard extends StatelessWidget {
             Text(p.name, style: l.h(14.5, FontWeight.w700, l.ink, 1.5)),
             Text(p.sub, style: l.b(13, FontWeight.w400, l.ink2, 1.4)),
             const SizedBox(height: 7),
-            Row(children: [status, const SizedBox(width: 10), RatingLine(p.rate), const Spacer(), Text(p.fee == null ? 'حسب التحليل' : '${p.fee} د.ع', style: l.b(13, FontWeight.w700, l.primary, 1.3))]),
+            Row(children: [status, const Spacer(), Text(p.fee == null ? 'حسب التحليل' : '${p.fee} د.ع', style: l.b(13, FontWeight.w700, l.primary, 1.3))]),
           ])),
         ]));
   }
@@ -342,7 +342,7 @@ class PlacePage extends StatelessWidget {
                 const SizedBox(height: 6),
                 const StatusDot('مفتوحة الآن · تغلق 9:00 م'),
                 const SizedBox(height: 5),
-                const RatingLine('4.8', count: 126),
+                const RatingLine(4.3),
               ])),
             ])),
         gap(18),
