@@ -1,6 +1,7 @@
 // عُدّة المكوّنات (الجولة 4): كلّها زجاج، وكلّ ما يُضغط يستجيب. الشكل يتبع [Look.kind]:
 // «الدور» — وصل مثقوب، زوايا 14–22، فواصل منقّطة، شريط ملتصق بخطّ كهرماني ينزلق.
 // «عبّاسي» — نجمة ثمانية، قوس مدبَّب، زوايا مقطوعة، شريط عائم داكن بنجمة تنزلق.
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
@@ -171,9 +172,10 @@ class Pick extends StatelessWidget {
 
 /// تبديل بعدسة تنزلق بنبضة. «الدور»: خطّ كهرماني تحت الكلمة؛ «عبّاسي»: بلاطة مقطوعة الزوايا.
 class Seg extends StatelessWidget {
-  const Seg(this.items, {super.key, required this.index, this.onChanged});
+  const Seg(this.items, {super.key, required this.index, this.onChanged, this.height = 50});
   final List<String> items;
   final int index;
+  final double height;
   final ValueChanged<int>? onChanged;
   @override
   Widget build(BuildContext context) {
@@ -194,7 +196,7 @@ class Seg extends StatelessWidget {
                 onTap: () => onChanged?.call(i),
                 scale: .95,
                 child: SizedBox(
-                    height: 48,
+                    height: height,
                     child: Center(
                         child: AnimatedDefaultTextStyle(
                             duration: const Duration(milliseconds: 220),
@@ -203,7 +205,7 @@ class Seg extends StatelessWidget {
                                 : l.b(14.5, i == index ? FontWeight.w700 : FontWeight.w500, i == index ? l.onPrimary : l.ink2, 1.2),
                             child: Text(t)))))),
     ]);
-    return Glass(shape: ctlShape(l, door: 14, abbasi: 12), thin: true, shadow: false, child: SizedBox(height: 48, child: Stack(children: [Positioned.fill(child: lens), labels])));
+    return Glass(shape: ctlShape(l, door: 14, abbasi: 12), thin: true, shadow: false, child: SizedBox(height: height, child: Stack(children: [Positioned.fill(child: lens), labels])));
   }
 }
 
@@ -288,16 +290,20 @@ class StatusDot extends StatelessWidget {
 }
 
 class StatusTag extends StatelessWidget {
-  const StatusTag(this.text, this.color, {super.key});
+  const StatusTag(this.text, this.color, {super.key, this.live = false});
   final String text;
   final Color color;
+
+  /// حجز قائم: تعبئة بلون الهويّة بدل الصبغة الخفيفة.
+  final bool live;
   @override
   Widget build(BuildContext context) {
-    final l = lk(context);
+    final l = lk(context), door = l.kind == Kind.door;
+    final bg = live ? (door ? l.accent : l.primary) : color.withValues(alpha: .14), fg = live ? (door ? l.onAccent : l.onPrimary) : color;
     return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: ShapeDecoration(color: color.withValues(alpha: .14), shape: ctlShape(l, door: 7, abbasi: 6)),
-        child: Text(text, style: l.b(12, FontWeight.w700, color, 1.3)));
+        decoration: ShapeDecoration(color: bg, shape: ctlShape(l, door: 7, abbasi: 6)),
+        child: Text(text, style: l.b(12, FontWeight.w700, fg, 1.3)));
   }
 }
 
@@ -488,33 +494,48 @@ class QueueHero extends StatelessWidget {
   }
 }
 
-// ------------------------------------------------------------------ الخريطة (رسم بديل حتى يُختار المزوّد)
+// ------------------------------------------------------------------ الخريطة — معتمة دائماً (هي خريطة لا زجاج). رسم بديل حتى يُختار المزوّد.
 class _Map extends CustomPainter {
   _Map(this.l);
   final Look l;
+  Color _c(int light, int dark) => Color.lerp(Color(light), Color(dark), l.t)!;
   @override
   void paint(Canvas canvas, Size s) {
-    canvas.drawRect(Offset.zero & s, Paint()..color = l.ink.withValues(alpha: l.dark ? .30 : .06));
-    final block = Paint()..color = l[C.rim].withValues(alpha: l.dark ? .06 : .55);
-    for (final r in const [(.04, .10, .20, .30), (.30, .08, .26, .22), (.62, .12, .16, .28), (.06, .56, .24, .34), (.38, .50, .18, .20), (.80, .50, .17, .40), (.36, .78, .22, .18)]) {
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(r.$1 * s.width, r.$2 * s.height, r.$3 * s.width, r.$4 * s.height), const Radius.circular(4)), block);
+    final door = l.kind == Kind.door;
+    final land = door ? _c(0xFFE9EDF6, 0xFF1A2042) : _c(0xFFF1E8DB, 0xFF2B2018);
+    final block = door ? _c(0xFFDDE3F0, 0xFF222A52) : _c(0xFFE7DBC9, 0xFF352820);
+    final park = door ? _c(0xFFD3E6D8, 0xFF1D3A33) : _c(0xFFD6E2C6, 0xFF2C3A25);
+    final water = door ? _c(0xFFB3C3F2, 0xFF2B3F9A) : _c(0xFFA9C6DA, 0xFF27485C);
+    final road = door ? _c(0xFFFFFFFF, 0xFF333C6C) : _c(0xFFFFFDF8, 0xFF46362B);
+    final casing = door ? _c(0xFFCBD3E6, 0xFF151A38) : _c(0xFFD9CBB6, 0xFF20170F);
+    canvas.drawRect(Offset.zero & s, Paint()..color = land);
+    Rect b(double x, double y, double w, double h) => Rect.fromLTWH(x * s.width, y * s.height, w * s.width, h * s.height);
+    for (final r in const [(.03, .07, .21, .30), (.31, .07, .24, .30), (.64, .07, .14, .30), (.03, .52, .21, .40), (.31, .52, .24, .19), (.64, .52, .14, .40), (.83, .07, .15, .30), (.83, .52, .15, .40)]) {
+      canvas.drawRRect(RRect.fromRectAndRadius(b(r.$1, r.$2, r.$3, r.$4), const Radius.circular(3)), Paint()..color = block);
     }
+    canvas.drawRRect(RRect.fromRectAndRadius(b(.31, .76, .24, .16), const Radius.circular(6)), Paint()..color = park);
+    // النهر
     canvas.drawPath(
         Path()
-          ..moveTo(-10, s.height * .95)
-          ..cubicTo(s.width * .25, s.height * .55, s.width * .30, s.height * 1.05, s.width * .58, s.height * .72)
-          ..cubicTo(s.width * .78, s.height * .50, s.width * .82, s.height * .20, s.width + 10, s.height * .16),
+          ..moveTo(-10, s.height * 1.02)
+          ..cubicTo(s.width * .22, s.height * .62, s.width * .34, s.height * 1.04, s.width * .60, s.height * .70)
+          ..cubicTo(s.width * .80, s.height * .44, s.width * .84, s.height * .22, s.width + 10, s.height * .10),
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 24
-          ..color = (l.kind == Kind.door ? l[C.orb2] : l.primary).withValues(alpha: .26));
-    final road = Paint()
-      ..color = l[C.rim].withValues(alpha: l.dark ? .16 : .9)
-      ..strokeWidth = 7
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(0, s.height * .44), Offset(s.width, s.height * .40), road);
-    canvas.drawLine(Offset(s.width * .58, 0), Offset(s.width * .60, s.height), road);
-    canvas.drawLine(Offset(s.width * .27, 0), Offset(s.width * .33, s.height), road..strokeWidth = 4);
+          ..strokeWidth = 26
+          ..strokeCap = StrokeCap.round
+          ..color = water);
+    // الشوارع: حافّة ثم سطح
+    void street(Offset a, Offset c, double w) {
+      canvas.drawLine(a, c, Paint()..color = casing..strokeWidth = w + 2..strokeCap = StrokeCap.round);
+      canvas.drawLine(a, c, Paint()..color = road..strokeWidth = w..strokeCap = StrokeCap.round);
+    }
+
+    street(Offset(0, s.height * .445), Offset(s.width, s.height * .445), 9);
+    street(Offset(s.width * .595, 0), Offset(s.width * .595, s.height), 9);
+    street(Offset(s.width * .275, 0), Offset(s.width * .275, s.height), 5);
+    street(Offset(s.width * .805, 0), Offset(s.width * .805, s.height), 5);
+    street(Offset(s.width * .30, s.height * .735), Offset(s.width * .60, s.height * .735), 4);
   }
 
   @override
@@ -522,16 +543,138 @@ class _Map extends CustomPainter {
 }
 
 class MapBox extends StatelessWidget {
-  const MapBox({super.key, this.height = 150});
+  const MapBox({super.key, this.height = 156});
   final double height;
   @override
   Widget build(BuildContext context) {
-    final l = lk(context);
+    final l = lk(context), pin = l.kind == Kind.door ? Color.lerp(const Color(0xFF14193A), l.accent, l.t)! : l.primary;
     return SizedBox(
         height: height,
         width: double.infinity,
-        child: CustomPaint(painter: _Map(l), child: Align(alignment: const Alignment(.18, -.25), child: ic(l, Ph.mapPin, size: 38, color: l.kind == Kind.door ? l.accent : l.primary, style: IconStyle.fill))));
+        child: CustomPaint(
+            painter: _Map(l),
+            child: Align(
+                alignment: const Alignment(.19, -.42),
+                child: Stack(alignment: Alignment.bottomCenter, clipBehavior: Clip.none, children: [
+                  Positioned(bottom: -3, child: Container(width: 16, height: 6, decoration: const BoxDecoration(color: Color(0x40000000), borderRadius: BorderRadius.all(Radius.elliptical(8, 3))))),
+                  ic(l, Ph.mapPin, size: 40, color: pin, style: IconStyle.fill),
+                ]))));
   }
+}
+
+// ------------------------------------------------------------------ اضغط مطوّلاً للتأكيد
+/// التعبئة تتقدّم من جهة البداية ما دام الإصبع نازلاً (950ms خطّي — المستخدم يقرّر)، وتتراجع بسرعة إن رُفع (220ms).
+/// عند الاكتمال: نبضة، وعلامة صحّ مع [doneLabel]، ثم [onDone].
+class HoldBtn extends StatefulWidget {
+  const HoldBtn(this.label, {super.key, required this.doneLabel, required this.onDone, this.icon = Ph.handTap});
+  final String label, doneLabel;
+  final Ico icon;
+  final VoidCallback onDone;
+  @override
+  State<HoldBtn> createState() => _HoldBtnState();
+}
+
+class _HoldBtnState extends State<HoldBtn> with TickerProviderStateMixin {
+  late final _hold = AnimationController(vsync: this, duration: const Duration(milliseconds: 950));
+  late final _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+  bool _done = false;
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _hold.addStatusListener((st) {
+      if (st == AnimationStatus.completed && !_done) {
+        setState(() => _done = true);
+        _pulse.forward();
+        _t = Timer(const Duration(milliseconds: 1150), widget.onDone);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    _hold.dispose();
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  void _up() {
+    if (!_done) _hold.animateBack(0, duration: const Duration(milliseconds: 220), curve: Motion.out);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = lk(context), door = l.kind == Kind.door, shape = ctlShape(l), dir = Directionality.of(context);
+    final fill = door ? Color.lerp(l.accent, l.onPrimary, l.t)! : l.accent, onFill = door ? Color.lerp(l.onAccent, l.primary, l.t)! : l.onAccent;
+    Widget content(Color c) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          ic(l, _done ? Ph.checkCircle : widget.icon, size: 21, color: c, style: _done ? IconStyle.fill : null),
+          const SizedBox(width: 10),
+          Text(_done ? widget.doneLabel : widget.label, style: l.h(16, door ? FontWeight.w800 : FontWeight.w700, c, 1.2)),
+        ]);
+    return Listener(
+      onPointerDown: (_) {
+        if (!_done) _hold.forward();
+      },
+      onPointerUp: (_) => _up(),
+      onPointerCancel: (_) => _up(),
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_hold, _pulse]),
+        builder: (context, _) {
+          final v = _hold.value, p = Motion.spring.transform(_pulse.value);
+          return Transform.scale(
+            scale: 1 - .03 * v + (_done ? .03 * p + .045 * math.sin(math.pi * _pulse.value) : 0),
+            child: Glass(
+              shape: shape,
+              fill: l.primary,
+              child: SizedBox(
+                height: 58,
+                child: Stack(children: [
+                  Positioned.fill(child: content(l.onPrimary)),
+                  // الجزء المملوء: لون آخر ونصّ بلونه، مقصوص عند حدّ التقدّم
+                  Positioned.fill(
+                      child: ClipRect(
+                          clipper: _Fill(v, dir),
+                          child: DecoratedBox(
+                              decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(fill, const Color(0xFFFFFFFF), .18)!, fill])),
+                              child: AnimatedSwitcher(duration: const Duration(milliseconds: 240), child: KeyedSubtree(key: ValueKey(_done), child: content(onFill)))))),
+                  // حدّ التقدّم: خطّ ضوء
+                  if (v > 0 && v < 1) Positioned.fill(child: CustomPaint(painter: _Edge(v, dir))),
+                ]),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Fill extends CustomClipper<Rect> {
+  _Fill(this.v, this.dir);
+  final double v;
+  final TextDirection dir;
+  @override
+  Rect getClip(Size s) => dir == TextDirection.rtl ? Rect.fromLTWH(s.width * (1 - v), 0, s.width * v, s.height) : Rect.fromLTWH(0, 0, s.width * v, s.height);
+  @override
+  bool shouldReclip(_Fill o) => o.v != v;
+}
+
+class _Edge extends CustomPainter {
+  _Edge(this.v, this.dir);
+  final double v;
+  final TextDirection dir;
+  @override
+  void paint(Canvas canvas, Size s) {
+    final x = dir == TextDirection.rtl ? s.width * (1 - v) : s.width * v;
+    canvas.drawRect(Rect.fromLTWH(x - 1, 0, 2, s.height), Paint()..color = const Color(0xCCFFFFFF));
+    canvas.drawRect(Rect.fromLTWH(x - 14, 0, 28, s.height),
+        Paint()..shader = const LinearGradient(colors: [Color(0x00FFFFFF), Color(0x40FFFFFF), Color(0x00FFFFFF)]).createShader(Rect.fromLTWH(x - 14, 0, 28, s.height)));
+  }
+
+  @override
+  bool shouldRepaint(_Edge o) => o.v != v;
 }
 
 // ------------------------------------------------------------------ شريط التنقّل — زجاج بضباب، ومؤشّر ينزلق بنبضة

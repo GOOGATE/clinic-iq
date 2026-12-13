@@ -26,7 +26,7 @@ const labs = <Place>[
   (name: 'مختبر النخيل', sub: 'مختبر · الكرادة', status: 'يفتح 8:00 ص', open: false, fee: null, icon: Ph.flask),
 ];
 
-const _side = 20.0, _top = 54.0;
+const _side = 20.0, _top = 50.0;
 const _bounce = BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
 
 Widget gap(double h) => SizedBox(height: h);
@@ -35,7 +35,7 @@ void _push(BuildContext c, Widget page) => Navigator.of(c).push(glassRoute<void>
 
 Widget _title(Look l, String t) => Text(t, style: l.h(l.kind == Kind.door ? 34 : 28, l.kind == Kind.door ? FontWeight.w900 : FontWeight.w700, l.ink, 1.25));
 
-Widget _label(Look l, String t) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t, style: l.b(12.5, FontWeight.w700, l.ink3, 1.3)));
+Widget _label(Look l, String t) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t, style: l.b(13, FontWeight.w700, l.ink2, 1.3)));
 
 Widget _topBar(BuildContext c, String title) {
   final l = lk(c);
@@ -52,13 +52,12 @@ class GovChip extends StatelessWidget {
   const GovChip({super.key});
   @override
   Widget build(BuildContext context) {
-    final l = lk(context), door = l.kind == Kind.door, fg = door ? l.onAccent : l.ink, shape = ctlShape(l, door: 13);
+    final l = lk(context), door = l.kind == Kind.door, fg = l.ink, shape = ctlShape(l, door: 13);
     return Press(
         shape: shape,
         scale: .94,
         child: Glass(
             shape: shape,
-            fill: door ? l.accent : null,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: SizedBox(
                 height: 44,
@@ -187,13 +186,13 @@ class _HomeState extends State<Home> {
                 Text(door ? 'صباح الخير، علي' : 'صباح الخير', style: l.b(door ? 15 : 14, FontWeight.w500, l.ink2, 1.3)),
                 Text(door ? 'دورك الآن' : 'علي الربيعي', style: l.h(door ? 38 : 26, door ? FontWeight.w900 : FontWeight.w700, l.ink, door ? 1.2 : 1.45)),
               ])),
-          gap(12),
+          gap(14),
           Stagger(2, child: QueueHero(ahead: app.ahead, now: app.now)),
-          gap(18),
+          gap(20),
           const Stagger(3, child: Search()),
-          gap(16),
+          gap(12),
           Stagger(4, child: Seg(const ['عيادات', 'مختبرات'], index: app.seg, onChanged: (i) => app.set(() => app.seg = i))),
-          gap(16),
+          gap(20),
           Stagger(
               5,
               child: Row(children: [
@@ -396,12 +395,6 @@ class BookPage extends StatefulWidget {
 
 class _BookPageState extends State<BookPage> {
   int gender = 0;
-  Timer? _t;
-  @override
-  void dispose() {
-    _t?.cancel();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -459,7 +452,7 @@ class _BookPageState extends State<BookPage> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
               const Expanded(child: Field('العمر', value: '34')),
               const SizedBox(width: 12),
-              Expanded(flex: 2, child: Seg(const ['ذكر', 'أنثى'], index: gender, onChanged: (i) => setState(() => gender = i))),
+              Expanded(flex: 2, child: Seg(const ['ذكر', 'أنثى'], index: gender, height: door ? 59 : 52, onChanged: (i) => setState(() => gender = i))),
             ])),
         gap(12),
         const Stagger(4, child: Field('رقم الهاتف', hint: '07XX XXX XXXX', icon: Ph.phone)),
@@ -469,24 +462,16 @@ class _BookPageState extends State<BookPage> {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           ic(l, Ph.info, size: 17, color: l.ink3),
           const SizedBox(width: 8),
-          Expanded(child: Text('رقم دورك يطلع بعد التأكيد. الدفع عند الاستقبال.', style: l.b(12.5, FontWeight.w400, l.ink3, 1.4))),
+          Expanded(child: Text('رقم دورك يطلع بعد التأكيد. الدفع عند الاستقبال.', style: l.b(12.5, FontWeight.w400, l.ink2, 1.4))),
         ]),
       ]),
       Positioned(
           left: 0,
           right: 0,
           bottom: 0,
-          child: _bottomBar(Btn(app.busy ? 'لحظة…' : 'أكّد الحجز وخذ رقمك', key: const ValueKey('confirm'), icon: Ph.ticket, full: true, busy: app.busy, onTap: () {
-            // كتابة تنتظر الخادم: الزرّ يبقى مشغولاً حتى يعود الجواب، ثم إلى «حجوزاتي»
-            app.set(() => app.busy = true);
-            final nav = Navigator.of(context);
-            _t = Timer(const Duration(milliseconds: 1100), () {
-              app.set(() {
-                app.busy = false;
-                app.tab = 1;
-              });
-              nav.popUntil((r) => r.isFirst);
-            });
+          child: _bottomBar(HoldBtn('اضغط مطوّلاً لتأكيد الحجز', key: const ValueKey('confirm'), doneLabel: 'تمّ الحجز · رقمك 14', onDone: () {
+            app.set(() => app.tab = 1);
+            Navigator.of(context).popUntil((r) => r.isFirst);
           }))),
     ]);
   }
@@ -515,7 +500,7 @@ class _BookingsState extends State<Bookings> {
 
     Widget card(int i, String n, String place, String when, String st, Color c, {bool live = false, String? cta}) {
       final text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [Expanded(child: Text(place, style: l.h(15, door ? FontWeight.w800 : FontWeight.w700, l.ink, 1.4))), StatusTag(st, c)]),
+        Row(children: [Expanded(child: Text(place, style: l.h(15, door ? FontWeight.w800 : FontWeight.w700, l.ink, 1.4))), StatusTag(st, c, live: live)]),
         Text(when, style: l.b(13, FontWeight.w400, l.ink2, 1.5)),
         if (cta != null) ...[const SizedBox(height: 10), Align(alignment: AlignmentDirectional.centerStart, child: Btn(cta, icon: Ph.ticket, height: 40, onTap: () => app.set(() => app.tab = 0)))],
       ]);

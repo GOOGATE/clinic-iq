@@ -1,5 +1,7 @@
-// الخلفية الحيّة — خاصّة بـClinic IQ: «الدور» موجٌ يمشي عليه ضوء (الدور يتقدّم)، «عبّاسي» شبكة نجوم يمرّ عليها مصباح.
-// تتحرّك بهدوء، تتبع التمرير، وكل لمسة تُطلق حلقة ضوء. في النمط الخفيف تقف ولا تُعاد رسمها.
+// الخلفية الحيّة — خاصّة بـClinic IQ، هادئة ومحترفة:
+// «الدور»: طبقات حرير تنساب ببطء، لكل طبقة حافّة ضوء، وعلى إحداها خطّ كهرماني رفيع تتقدّم عليه نقطة (الدور يمشي).
+// «عبّاسي»: شبكة نجوم ثمانية يمرّ فوقها مصباح بطيء.
+// لا هالات لون متوهّجة، ولا أثر للّمس. تتبع التمرير. في النمط الخفيف تقف ولا يُعاد رسمها.
 import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart';
@@ -10,12 +12,8 @@ import 'shapes.dart';
 
 class LiveController extends ChangeNotifier {
   double time = 0, scroll = 0;
-  final ripples = <(Offset, double)>[];
-
-  void poke(Offset at) => ripples.add((at, time));
   void tick(double t) {
     time = t;
-    ripples.removeWhere((r) => t - r.$2 > 2.2);
     notifyListeners();
   }
 }
@@ -57,73 +55,76 @@ class _Painter extends CustomPainter {
   void paint(Canvas canvas, Size s) {
     final t = live.time, r = Offset.zero & s;
     canvas.drawRect(r, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [l[C.bg1], l[C.bg2]]).createShader(r));
-    // ثلاث هالات لون تتجوّل ببطء: هي ما يلتقطه الزجاج ويضبّبه
-    void orb(Color c, double a, double fx, double fy, double ph, double rad, double cx, double cy) {
-      final o = Offset(s.width * (cx + .22 * math.sin(t * fx + ph)), s.height * (cy + .10 * math.cos(t * fy + ph * 1.7)) - live.scroll * .12);
-      canvas.drawCircle(o, rad, Paint()..shader = RadialGradient(colors: [c.withValues(alpha: a), c.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: o, radius: rad)));
-    }
-
-    final k = l.dark ? .62 : 1.0;
-    orb(l[C.orb1], .50 * k, .21, .17, 0, 250, .78, .16);
-    orb(l[C.orb2], .42 * k, .16, .23, 2.1, 300, .14, .46);
-    orb(l[C.orb3], .38 * k, .19, .13, 4.2, 280, .82, .84);
-    l.kind == Kind.door ? _waves(canvas, s, t) : _lattice(canvas, s, t);
-    // حلقات اللمس
-    for (final (at, t0) in live.ripples) {
-      final p = ((t - t0) / 2.2).clamp(0.0, 1.0), e = Motion.out.transform(p);
-      canvas.drawCircle(
-          at,
-          24 + 240 * e,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2 + 10 * (1 - e)
-            ..color = l.accent.withValues(alpha: .42 * (1 - p)));
-    }
+    l.kind == Kind.door ? _silk(canvas, s, t) : _lattice(canvas, s, t);
   }
 
-  // «الدور»: ثلاثة أمواج، وعلى الأوسط نقطة ضوء تتقدّم — الدور يمشي.
-  void _waves(Canvas canvas, Size s, double t) {
-    for (var i = 0; i < 3; i++) {
-      final y0 = s.height * (.24 + .27 * i) - live.scroll * (.18 + .06 * i), amp = 26.0 + 10 * i, f = .011 - .002 * i, sp = .55 + .2 * i;
-      double y(double x) => y0 + amp * math.sin(x * f + t * sp + i * 1.9) + 9 * math.sin(x * f * 2.7 - t * sp * .7);
-      final p = Path()..moveTo(-10, y(-10));
-      for (var x = 0.0; x <= s.width + 10; x += 8) {
-        p.lineTo(x, y(x));
+  // «الدور»: أربع طبقات حرير بلون واحد هادئ؛ كل طبقة تعبئة تخفت نحو الأسفل وحافّة ضوء رفيعة.
+  void _silk(Canvas canvas, Size s, double t) {
+    final band = l[C.orb2], edge = l[C.rim];
+    for (var i = 0; i < 4; i++) {
+      final y0 = s.height * (.13 + .22 * i) - live.scroll * (.08 + .035 * i);
+      final amp = 30.0 + 9 * i, f = .0078 - .0011 * i, sp = .16 + .035 * i;
+      double y(double x) => y0 + amp * math.sin(x * f + t * sp + i * 2.3) + 11 * math.sin(x * f * 2.6 - t * sp * .6 + i);
+      final top = Path()..moveTo(-12, y(-12));
+      for (var x = -4.0; x <= s.width + 12; x += 8) {
+        top.lineTo(x, y(x));
       }
+      final fill = Path.from(top)
+        ..lineTo(s.width + 12, y0 + 330)
+        ..lineTo(-12, y0 + 330)
+        ..close();
+      final box = Rect.fromLTWH(0, y0 - amp - 12, s.width, 330);
       canvas.drawPath(
-          p,
+          fill,
+          Paint()
+            ..shader = LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [band.withValues(alpha: l.dark ? .20 : .15), band.withValues(alpha: l.dark ? .05 : .03), band.withValues(alpha: 0)],
+                stops: const [0, .45, 1]).createShader(box));
+      canvas.drawPath(
+          top,
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = i == 1 ? 2.2 : 1.4
-            ..color = (i == 1 ? l.accent : l.ink).withValues(alpha: i == 1 ? .55 : (l.dark ? .16 : .12)));
+            ..strokeWidth = 1.2
+            ..color = edge.withValues(alpha: l.dark ? .16 : .85));
       if (i == 1) {
-        final x = (t * 46) % (s.width + 80) - 40, o = Offset(x, y(x));
-        canvas.drawCircle(o, 22, Paint()..shader = RadialGradient(colors: [l.accent.withValues(alpha: .55), l.accent.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: o, radius: 22)));
-        canvas.drawCircle(o, 4.5, Paint()..color = l.accent);
+        // خطّ الدور: كهرماني رفيع يساير الحافّة، ونقطة تتقدّم عليه ببطء
+        double ya(double x) => y(x) + 22;
+        final line = Path()..moveTo(-12, ya(-12));
+        for (var x = -4.0; x <= s.width + 12; x += 8) {
+          line.lineTo(x, ya(x));
+        }
+        canvas.drawPath(
+            line,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.4
+              ..color = l.accent.withValues(alpha: l.dark ? .55 : .7));
+        final x = (t * 24) % (s.width + 60) - 30, o = Offset(x, ya(x));
+        canvas.drawCircle(o, 9, Paint()..color = l.accent.withValues(alpha: .22));
+        canvas.drawCircle(o, 3.6, Paint()..color = l.accent);
       }
     }
   }
 
-  // «عبّاسي»: شبكة نجوم ثمانية؛ مصباح يتجوّل فيضيء ما حوله، وحلقة اللمس تضيء ما تمرّ عليه.
+  // «عبّاسي»: شبكة نجوم ثمانية؛ مصباح يتجوّل ببطء فيضيء ما حوله.
   void _lattice(Canvas canvas, Size s, double t) {
     const cell = 52.0;
-    final lamp = Offset(s.width * (.5 + .38 * math.sin(t * .31)), s.height * (.42 + .30 * math.cos(t * .23)));
+    final lamp = Offset(s.width * (.5 + .38 * math.sin(t * .17)), s.height * (.42 + .30 * math.cos(t * .13)));
+    final warm = Rect.fromCircle(center: lamp, radius: 300);
+    canvas.drawCircle(lamp, 300, Paint()..shader = RadialGradient(colors: [l[C.orb2].withValues(alpha: l.dark ? .16 : .20), l[C.orb2].withValues(alpha: 0)]).createShader(warm));
     final dy = -(live.scroll * .2) % cell;
     final base = l.ink.withValues(alpha: l.dark ? .075 : .05);
     for (var y = dy - cell; y < s.height + cell; y += cell) {
       for (var x = cell / 2; x < s.width + cell; x += cell) {
-        final o = Offset(x, y);
-        var glow = math.max(0.0, 1 - (o - lamp).distance / 210);
-        for (final (at, t0) in live.ripples) {
-          final rad = 24 + 240 * Motion.out.transform(((t - t0) / 2.2).clamp(0.0, 1.0));
-          glow = math.max(glow, (1 - ((o - at).distance - rad).abs() / 46).clamp(0.0, 1.0) * (1 - (t - t0) / 2.2));
-        }
+        final o = Offset(x, y), glow = math.max(0.0, 1 - (o - lamp).distance / 220);
         canvas.drawPath(
-            star8(o, cell * .34 * (1 + .10 * glow), t * .05),
+            star8(o, cell * .34 * (1 + .08 * glow), t * .03),
             Paint()
               ..style = PaintingStyle.stroke
-              ..strokeWidth = 1 + .7 * glow
-              ..color = Color.lerp(base, l.primary.withValues(alpha: .42), glow)!);
+              ..strokeWidth = 1 + .6 * glow
+              ..color = Color.lerp(base, l.primary.withValues(alpha: .40), glow)!);
         canvas.drawPath(star8(o + const Offset(cell / 2, cell / 2), cell * .10, math.pi / 8), Paint()..color = base.withValues(alpha: base.a * .9));
       }
     }

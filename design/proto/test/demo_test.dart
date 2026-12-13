@@ -8,7 +8,6 @@ import 'dart:ui' as ui;
 
 import 'package:cq_proto/app.dart';
 import 'package:cq_proto/look.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -162,8 +161,15 @@ void main() {
         await r.hold(1.6);
         await r.tap(k('day2'));
         await r.hold(.7);
-        await r.tap(k('confirm')); // مشغول ← حجوزاتي
-        await r.hold(2.9);
+        // ضغطة قصيرة: التعبئة تتقدّم ثم تتراجع؛ ثم ضغط مطوّل حتى الاكتمال
+        var g = await t.startGesture(t.getCenter(k('confirm')));
+        await r.hold(.4);
+        await g.up();
+        await r.hold(.8);
+        g = await t.startGesture(t.getCenter(k('confirm')));
+        await r.hold(1.15);
+        await g.up();
+        await r.hold(2.6);
         await r.tap(find.text('السابقة').first);
         await r.hold(1.1);
         await r.tap(k('tab3')); // المؤشّر ينزلق إلى «حسابي»
@@ -199,8 +205,15 @@ void main() {
           await r.tap(k('book'));
           await r.hold(2);
           await r.still('book');
-          await r.tap(k('confirm'));
-          await r.hold(3);
+          final g = await t.startGesture(t.getCenter(k('confirm')));
+          await r.hold(.55);
+          await r.still('hold');
+          await r.hold(.6);
+          await g.up();
+          await r.hold(.5);
+          await r.still('held');
+          await r.hold(2.5);
+          expect(r.app.tab, 1, reason: 'الضغط المطوّل لم يؤكّد الحجز');
           await r.still('bookings');
           await r.tap(k('tab3'));
           await r.hold(2);

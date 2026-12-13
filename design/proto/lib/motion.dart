@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'look.dart';
 
-/// استجابة الضغط: يصغر العنصر ويلمع موضع اللمس عند نزول الإصبع (لا عند رفعه)، ويعود بنبضة.
+/// استجابة الضغط: يصغر العنصر قليلاً عند نزول الإصبع (لا عند رفعه) ويعود بنبضة. بلا لمعة ولا أثر (طلب المالك).
 class Press extends StatefulWidget {
   const Press({super.key, required this.child, this.onTap, this.shape, this.scale = .965});
   final Widget child;
@@ -20,7 +20,6 @@ class Press extends StatefulWidget {
 class _PressState extends State<Press> with SingleTickerProviderStateMixin {
   late final _c = AnimationController(vsync: this, duration: Motion.press, reverseDuration: Motion.release);
   late final _v = CurvedAnimation(parent: _c, curve: Motion.out, reverseCurve: Motion.spring.flipped);
-  Offset _at = Offset.zero;
 
   @override
   void dispose() {
@@ -30,10 +29,7 @@ class _PressState extends State<Press> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => Listener(
-        onPointerDown: (e) {
-          _at = e.localPosition;
-          _c.forward();
-        },
+        onPointerDown: (_) => _c.forward(),
         onPointerUp: (_) => _c.reverse(),
         onPointerCancel: (_) => _c.reverse(),
         child: GestureDetector(
@@ -42,30 +38,11 @@ class _PressState extends State<Press> with SingleTickerProviderStateMixin {
           child: AnimatedBuilder(
             animation: _v,
             builder: (context, child) => Transform.scale(
-                scale: 1 - (1 - widget.scale) * _v.value,
-                child: CustomPaint(foregroundPainter: _Light(_at, _c.value, widget.shape, Directionality.of(context)), child: child)),
+                scale: 1 - (1 - widget.scale) * _v.value, child: child),
             child: widget.child,
           ),
         ),
       );
-}
-
-class _Light extends CustomPainter {
-  _Light(this.at, this.v, this.shape, this.dir);
-  final Offset at;
-  final double v;
-  final ShapeBorder? shape;
-  final TextDirection dir;
-  @override
-  void paint(Canvas canvas, Size s) {
-    if (v <= 0) return;
-    final r = Offset.zero & s, rad = s.longestSide * .9;
-    final p = Paint()..shader = RadialGradient(colors: [Color.fromRGBO(255, 255, 255, .30 * v), const Color(0x00FFFFFF)]).createShader(Rect.fromCircle(center: at, radius: rad));
-    shape == null ? canvas.drawRect(r, p) : canvas.drawPath(shape!.getOuterPath(r, textDirection: dir), p);
-  }
-
-  @override
-  bool shouldRepaint(_Light o) => o.v != v || o.at != at;
 }
 
 /// دخول متدرّج: العنصر رقم [i] يظهر بعد من قبله بـ55ms، صاعداً 16 نقطة ومكبِّراً من 0.97.

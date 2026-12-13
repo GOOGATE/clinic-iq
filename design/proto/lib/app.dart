@@ -1,4 +1,4 @@
-// هيكل النموذج: حالة صغيرة (تبويب، دور حيّ، مظهر)، خلفية حيّة واحدة تحت كل الصفحات، ملّاح بانتقال زجاجي، وأثر الإصبع للتسجيل.
+// هيكل النموذج: حالة صغيرة (تبويب، دور حيّ، مظهر)، خلفية حيّة واحدة تحت كل الصفحات، وملّاح بانتقال زجاجي. لا أثر للّمس على الشاشة.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -13,7 +13,7 @@ class AppState extends ChangeNotifier {
   AppState(this.live);
   final LiveController live;
   int tab = 0, ahead = 3, now = 10, seg = 0, day = 0, gen = 0;
-  bool dark = false, notif = true, refreshing = false, busy = false;
+  bool dark = false, notif = true, refreshing = false;
   late VoidCallback toggleDark;
   void set(VoidCallback f) {
     f();
@@ -43,7 +43,6 @@ class _ProtoAppState extends State<ProtoApp> with SingleTickerProviderStateMixin
   late final _app = AppState(_live)
     ..dark = widget.dark
     ..toggleDark = _toggle;
-  final _finger = ValueNotifier<(Offset, bool)>((Offset.zero, false));
   Timer? _queue;
 
   void _toggle() {
@@ -72,7 +71,6 @@ class _ProtoAppState extends State<ProtoApp> with SingleTickerProviderStateMixin
     _theme.dispose();
     _app.dispose();
     _live.dispose();
-    _finger.dispose();
     super.dispose();
   }
 
@@ -84,49 +82,13 @@ class _ProtoAppState extends State<ProtoApp> with SingleTickerProviderStateMixin
           textDirection: TextDirection.rtl,
           child: AppScope(
             notifier: _app,
-            child: Listener(
-              behavior: HitTestBehavior.translucent,
-              onPointerDown: (e) {
-                _live.poke(e.localPosition);
-                _finger.value = (e.localPosition, true);
-              },
-              onPointerMove: (e) => _finger.value = (e.localPosition, true),
-              onPointerUp: (e) => _finger.value = (e.localPosition, false),
-              child: Stack(children: [
-                Positioned.fill(child: LiveBg(_live)),
-                Navigator(onGenerateInitialRoutes: (_, _) => [glassRoute<void>(const Shell())]),
-                Positioned.fill(child: IgnorePointer(child: _Finger(_finger))),
-              ]),
-            ),
+            child: Stack(children: [
+              Positioned.fill(child: LiveBg(_live)),
+              Navigator(onGenerateInitialRoutes: (_, _) => [glassRoute<void>(const Shell())]),
+            ]),
           ),
         ),
       );
-}
-
-/// أثر الإصبع: دائرة شفّافة تتبع اللمس — تُري في التسجيل أين ضُغط.
-class _Finger extends StatelessWidget {
-  const _Finger(this.v);
-  final ValueNotifier<(Offset, bool)> v;
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-      valueListenable: v,
-      builder: (context, f, _) => Stack(children: [
-            Positioned(
-                left: f.$1.dx - 24,
-                top: f.$1.dy - 24,
-                child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 180),
-                    opacity: f.$2 ? 1 : 0,
-                    child: AnimatedScale(
-                        duration: const Duration(milliseconds: 180),
-                        scale: f.$2 ? 1 : 1.5,
-                        child: Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x40FFFFFF), border: Border.all(color: const Color(0xB3FFFFFF), width: 2), boxShadow: const [
-                              BoxShadow(color: Color(0x40000000), blurRadius: 10),
-                            ]))))),
-          ]));
 }
 
 /// الصفحة الجذر: جسم التبويب يتبدّل بتلاشٍ وتكبير خفيف، وتحته شريط التنقّل.
