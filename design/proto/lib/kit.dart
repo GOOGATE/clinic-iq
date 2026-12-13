@@ -773,19 +773,33 @@ class Stars extends StatelessWidget {
   }
 }
 
-/// خمس نجوم تمتلئ بمعدّل تقييم المراجعين — عرض فقط، جنب اسم المكان في البطاقة والصفحة (قرار المالك 2026-12-13).
+/// عدد التقييمات مقرَّباً للأسفل: 9 ← «9»، 86 ← «+80»، 412 ← «+400»، 1240 ← «+1000».
+String votesLabel(int n) => n < 10 ? '$n' : '+${n >= 1000 ? n ~/ 1000 * 1000 : n >= 100 ? n ~/ 100 * 100 : n ~/ 10 * 10}';
+
+/// خمس نجوم تمتلئ بمعدّل تقييم المراجعين وبجانبها عددهم — عرض فقط، تحت اسم المكان في البطاقة والصفحة (المالك 2026-12-13).
 class RatingLine extends StatelessWidget {
-  const RatingLine(this.avg, {super.key, this.size = 18});
+  const RatingLine(this.avg, {super.key, this.count, this.size = 18, this.word = false});
   final double avg, size;
+  final int? count;
+  final bool word; // «+1000 تقييم» بدل «+1000»
   @override
   Widget build(BuildContext context) {
     final l = lk(context);
     Widget row(Color c, IconStyle s) => Row(mainAxisSize: MainAxisSize.min, children: [for (var i = 0; i < 5; i++) ic(l, Ph.star, size: size, color: c, style: s)]);
+    final n = count == null ? null : votesLabel(count!);
     return Semantics(
-        label: 'التقييم $avg من 5',
-        child: Stack(children: [
-          row(l.ink.withValues(alpha: .28), IconStyle.regular),
-          ClipRect(child: Align(alignment: AlignmentDirectional.centerStart, widthFactor: avg / 5, child: row(l.accent, IconStyle.fill))),
+        label: 'التقييم $avg من 5${n == null ? '' : '، $n تقييم'}',
+        excludeSemantics: true,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Stack(children: [
+            row(l.ink.withValues(alpha: .16), IconStyle.fill), // الفارغة ممتلئة باهتة ⇒ نصف النجمة يظهر نظيفاً
+            ClipRect(child: Align(alignment: AlignmentDirectional.centerStart, widthFactor: avg / 5, child: row(l.accent, IconStyle.fill))),
+          ]),
+          if (n != null) ...[
+            SizedBox(width: size * .45),
+            Text(n, textDirection: TextDirection.ltr, style: l.b(size * .92, FontWeight.w700, l.ink2, 1.2)),
+            if (word) Text(' تقييم', style: l.b(size * .85, FontWeight.w400, l.ink3, 1.2)),
+          ],
         ]));
   }
 }

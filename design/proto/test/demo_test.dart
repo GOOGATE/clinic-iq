@@ -7,6 +7,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:cq_proto/app.dart';
+import 'package:cq_proto/kit.dart' show votesLabel;
 import 'package:cq_proto/look.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -105,6 +106,7 @@ Future<Rig> open(WidgetTester t, Kind k, String name, {bool dark = false, bool l
 Finder k(String key) => find.byKey(ValueKey(key));
 
 void main() {
+  test('votesLabel', () => expect([9, 86, 412, 999, 1240, 25300].map(votesLabel).toList(), ['9', '+80', '+400', '+900', '+1000', '+25000']));
   setUpAll(() async {
     final manifest = json.decode(await rootBundle.loadString('FontManifest.json')) as List;
     for (final f in manifest) {
