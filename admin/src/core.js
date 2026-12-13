@@ -100,7 +100,8 @@ const kv = rows => `<dl class="kv">${rows.filter(Boolean).map(([k, v]) => `<div>
 const D = {};
 function need(key, fn) { const c = (D[key] ??= {}); if (!c.p) c.p = fn().then(v => { c.v = v; c.err = null; rerender(); }, e => { c.err = e; rerender(); }); return c.v; }
 const failed = key => !!D[key]?.err;
-function fresh(prefix = '') { for (const k in D) if (k.startsWith(prefix)) delete D[k]; }
+// fresh: يعيد الجلب ويُبقي القيمة القديمة ظاهرة حتى تصل الجديدة (لا وميض هيكل)؛ drop يمسحها (عند الخروج)
+function fresh(prefix = '', drop = false) { for (const k in D) if (k.startsWith(prefix)) { if (drop) delete D[k]; else { D[k].p = null; D[k].err = null; } } }
 A.retry = d => { fresh(d.id); render(); };
 
 /* ---------------------------------------------------------------- الرسوم — SVG باليد (كما في تقارير المصدر): خفيفة وتُطبع متّجهات */
@@ -246,7 +247,7 @@ function Overlays() {
 Object.assign(A, {
   close() { closeTop(); },
   async confirmYes() { const c = S.confirm; if (!c || c.busy) return; c.busy = true; render(); try { await c.fn?.(c.reason.trim()); } finally { if (S.confirm === c) S.confirm = null; render(); } },
-  set(d) { let v = d.v; if (d.num != null) v = +v; if (d.bool != null) v = v === 'true'; setPath(S, d.p, v); if (['lang', 'theme', 'fs', 'digits'].includes(d.p)) store.set(d.p, v); if (d.p.startsWith('tb.')) S.tb[d.p.split('.')[1]].page = 1; render(); },
+  set(d) { let v = d.v; if (d.num != null) v = +v; if (d.bool != null) v = v === 'true'; setPath(S, d.p, v); if (d.p.startsWith('f.') && S.modal) S.modal.dirty = true; if (['lang', 'theme', 'fs', 'digits'].includes(d.p)) store.set(d.p, v); if (d.p.startsWith('tb.')) S.tb[d.p.split('.')[1]].page = 1; render(); },
   go(d) { if (!PAGES[d.v]) return; S.page = d.v; S.menu = S.palette = S.drawer = null; FR.page = 1; if (d.tab) setPath(S, d.tab, d.tv); render(); $('#main')?.focus({ preventScroll: true }); },
   theme() { S.theme = S.theme === 'dark' ? 'light' : 'dark'; store.set('theme', S.theme); render(); },
   lang() { S.lang = ar() ? 'en' : 'ar'; store.set('lang', S.lang); fresh(); render(); },
@@ -254,8 +255,9 @@ Object.assign(A, {
 
 /* ---------------------------------------------------------------- الرسم */
 function morph(el, html) {
+  // حقل مربوط بالحالة (data-in) تغيّرت قيمته في S من غير كتابة (مثل تفريغه بعد الإرسال): تُنقل القيمة ولو تساوى العنصران.
   // كما في المصدر: كلمة المرور لا تُكتب في الـHTML، والنمط المطبَّق عبر csp-shim يُنقل كما هو، واللوحات (canvas) لا تُمَسّ
-  morphdom(el, `<div>${html}</div>`, { childrenOnly: true, onBeforeElUpdated: (from, to) => (to.dataset.secret && (to.value = from.value), true) && (to.hasAttribute('data-css') && to.getAttribute('data-css') === from.getAttribute('data-css') && from.style.cssText && (to.style.cssText = from.style.cssText), true) && from.tagName !== 'CANVAS' && !from.isEqualNode(to) });
+  morphdom(el, `<div>${html}</div>`, { childrenOnly: true, onBeforeElUpdated: (from, to) => (to.dataset.secret && (to.value = from.value), true) && (to.dataset.in && (from.tagName === 'TEXTAREA' || from.tagName === 'INPUT') && from.type !== 'checkbox' && from.type !== 'file' && from.value !== to.value && (from.value = to.value), true) && (to.hasAttribute('data-css') && to.getAttribute('data-css') === from.getAttribute('data-css') && from.style.cssText && (to.style.cssText = from.style.cssText), true) && from.tagName !== 'CANVAS' && !from.isEqualNode(to) });
 }
 let rq = 0;
 const rerender = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; render(); }); };

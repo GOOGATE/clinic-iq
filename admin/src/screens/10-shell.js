@@ -54,7 +54,7 @@ Object.assign(A, {
   },
   liBack() { clearInterval(liTimer); Object.assign(S.login, { step: 'phone', code: '', err: '' }); FR.step = 1; render(); },
   liResend() { liTick(); toast(t('liResent'), 'info'); render(); },
-  signOut() { S.menu = null; askConfirm({ title: t('signOutQ'), ok: t('signOut'), ico: 'sign-out', fn: () => { sessionStorage.removeItem('cq.demo-session'); S.authed = false; S.drawer = S.modal = null; fresh(); for (const k in TB) delete TB[k]; toast(t('signedOut'), 'info'); } }); },
+  signOut() { S.menu = null; askConfirm({ title: t('signOutQ'), ok: t('signOut'), ico: 'sign-out', fn: () => { sessionStorage.removeItem('cq.demo-session'); S.authed = false; S.drawer = S.modal = null; fresh('', true); for (const k in TB) delete TB[k]; toast(t('signedOut'), 'info'); } }); },
 });
 // خانات الرمز: رقم واحد لكل خانة، التنقّل تلقائي، واللصق يملأ الكل ويرسل
 document.addEventListener('input', e => {

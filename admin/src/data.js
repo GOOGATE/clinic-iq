@@ -3,7 +3,9 @@
    الواجهة لا تقرأ DB مباشرةً: تمرّ كلّها عبر api.* (وعود بصفحات من «الخادم») — فعند الربط يُستبدل جسم api وحده بطلبات /v1.
    لا بيانات طبية هنا إطلاقاً: الأدمن لا يراها، والخادم الحقيقي هو من يمنعها. */
 const NOW = (() => { const q = new URLSearchParams(location.search).get('now'); return q ? new Date(q + 'T13:20:00+03:00') : new Date(); })();
-const DAY = 864e5;
+const DAY = 864e5, T0 = Date.now();
+// «الآن» المتحرّك: مع ?now= يبقى الوقت متقدّماً من اللحظة المثبَّتة (فيظهر ما يُسجَّل الآن أولاً في السجلّ)
+const nowLive = () => new Date(+NOW + Date.now() - T0);
 // اليوم بتوقيت بغداد (UTC+3 ثابت)
 const dayKey = d => new Date(+d + 3 * 36e5).toISOString().slice(0, 10);
 
@@ -26,10 +28,11 @@ const GOVS = [
   ['qadisiyah', 'القادسية', 'Al-Qadisiyah', ['الديوانية', 'عفك']],
   ['saladin', 'صلاح الدين', 'Saladin', ['تكريت', 'سامراء', 'بلد']],
   ['wasit', 'واسط', 'Wasit', ['الكوت', 'الصويرة', 'العزيزية']],
+  ['halabja', 'حلبجة', 'Halabja', ['حلبجة', 'سيروان', 'خورمال']],
 ].map(([id, ar, en, districts], i) => ({ id, ar, en, districts, on: true, order: i + 1 }));
 
 // مركز كل محافظة (تقريبي) — للدبّوس على الخريطة
-const GOV_AT = { baghdad: [33.31, 44.37], basra: [30.51, 47.81], nineveh: [36.34, 43.13], erbil: [36.19, 44.01], najaf: [32.0, 44.34], karbala: [32.61, 44.02], sulaymaniyah: [35.56, 45.43], duhok: [36.87, 42.99], kirkuk: [35.47, 44.39], anbar: [33.42, 43.3], babil: [32.48, 44.43], diyala: [33.75, 44.64], dhiqar: [31.04, 46.26], maysan: [31.84, 47.14], muthanna: [31.31, 45.28], qadisiyah: [31.99, 44.93], saladin: [34.6, 43.68], wasit: [32.5, 45.82] };
+const GOV_AT = { baghdad: [33.31, 44.37], basra: [30.51, 47.81], nineveh: [36.34, 43.13], erbil: [36.19, 44.01], najaf: [32.0, 44.34], karbala: [32.61, 44.02], sulaymaniyah: [35.56, 45.43], duhok: [36.87, 42.99], kirkuk: [35.47, 44.39], anbar: [33.42, 43.3], babil: [32.48, 44.43], diyala: [33.75, 44.64], dhiqar: [31.04, 46.26], maysan: [31.84, 47.14], muthanna: [31.31, 45.28], qadisiyah: [31.99, 44.93], saladin: [34.6, 43.68], wasit: [32.5, 45.82], halabja: [35.18, 45.99] };
 
 const SPECS = [
   ['internal', 'باطنية', 'Internal medicine', 'stethoscope'], ['peds', 'أطفال', 'Pediatrics', 'baby'], ['dental', 'أسنان', 'Dentistry', 'tooth'],
@@ -199,7 +202,7 @@ const api = (() => {
     get: (kind, id) => wait(T[kind].src().find(x => x.id === +id) || null, 90),
     patch: (kind, id, fields) => { const row = T[kind].src().find(x => x.id === +id); if (row) Object.assign(row, fields); return wait(row, 220); },
     create: (kind, row) => { const src = T[kind].src(); row.id = Math.max(0, ...src.map(x => x.id)) + 1; src.unshift(row); if (kind === 'places') DB.byId[row.id] = row; return wait(row, 260); },
-    audit: (action, label, target = '') => { DB.log.unshift({ id: DB.log[0].id + 1, at: new Date(), actor: 'كوكا', role: 'admin', action, label, target, ok: true }); },
+    audit: (action, label, target = '') => { DB.log.unshift({ id: DB.log[0].id + 1, at: nowLive(), actor: 'كوكا', role: 'admin', action, label, target, ok: true }); },
     // أرقام اللوحة والتقارير — تُحسب في «الخادم»، والواجهة تستلم المجاميع فقط
     stats({ from, to, gov = '', place = '' } = {}) {
       const a = from ? startOf(new Date(from + 'T12:00:00+03:00')) : startOf(NOW, -29), b = to ? startOf(new Date(to + 'T12:00:00+03:00'), 1) : startOf(NOW, 1);

@@ -8,10 +8,11 @@
 .rp-note { display: flex; align-items: center; gap: 8px; color: var(--ink3); font-size: 13px; margin-block: -6px; padding-inline: 4px; }
 .rp-tb { overflow: hidden; } .rp-tb .tb-wrap { margin-top: 12px; } .rp-tb .tbl td:first-child { font-weight: 600; }
 .rp-sk { display: flex; flex-direction: column; gap: 14px; }
-/* أعمدة بلون واحد صريح، وخطّ «الفترة السابقة» محايد متقطّع؛ وألوان خطَّي الحضور والغياب تبقى في الداكن (قاعدة الأساس تغلبها هناك) */
+/* أعمدة بلون واحد صريح، وخطّ «الفترة السابقة» محايد متقطّع (يحمل l2 معه فلا تلوّنه قاعدة الأساس للداكن) */
 .ch.solid .c0 { fill: var(--primary); }
 .ch .ch-ln.rp-prev { stroke: var(--ink3); stroke-width: 2; stroke-dasharray: 4 5; } .lg.rp-prev { background: var(--ink3); }
-[data-page="reports"] .ch .ch-ln.l2, #print-root .ch-ln.l2 { stroke: var(--ok); } [data-page="reports"] .ch .ch-ln.l3, #print-root .ch-ln.l3 { stroke: var(--bad); }
+/* رسم وحده في الصفّ يكبر مع العرض: نصغّر نصّه وخطّه ليبقى بمقاس جيرانه */
+.rp-solo .ch-ax { font-size: 8px; } .rp-solo .ch-ln { stroke-width: 1.8; } .rp-solo .ch .ch-ln.rp-prev { stroke-width: 1.4; }
 html.dark [data-page="reports"] .legend.row .lg.a { background: var(--primary); }
 /* أرقام المحور في RTL: الأساس يرسيها بـstart فتدخل فوق الأعمدة؛ هنا تخرج إلى الهامش */
 [dir=rtl] [data-page="reports"] .ch-ax[text-anchor="start"], [dir=rtl] #print-root .ch-ax[text-anchor="start"] { text-anchor: end; }
@@ -23,7 +24,7 @@ html.dark [data-page="reports"] .legend.row .lg.a { background: var(--primary); 
    ألوان الورقة هي رموز الوضع الفاتح دائماً، فتخرج واحدةً سواء طُبعت من الفاتح أو الداكن. */
 #print-root .rp-paper { --ink: #14193A; --ink2: #41476A; --ink3: #5B6180; --primary: #14193A; --on-primary: #FFFFFF; --accent: #FFB000; --accent-ink: #7A5200; --tint: rgba(255, 176, 0, .2); --line: rgba(20, 25, 58, .1); --line2: rgba(20, 25, 58, .18);
   --ok: #0C6E42; --bad: #AD2219; --info: #2F3FB8; --ok-bg: rgba(12, 110, 66, .12); --bad-bg: rgba(173, 34, 25, .1); --mute-bg: rgba(20, 25, 58, .07); --card: #FFFFFF; --card2: #F4F6FC; color: var(--ink); font-size: 10pt; line-height: 1.5; }
-#print-root .ch .c1, #print-root .ch.solid .c0 { fill: var(--primary); } #print-root .ch-ln, #print-root .dn.a { stroke: var(--primary); } #print-root .ch-ln.rp-prev { stroke: var(--ink3); }
+#print-root .ch .c1, #print-root .ch.solid .c0 { fill: var(--primary); } #print-root .ch-ln:not(.l2):not(.l3), #print-root .dn.a { stroke: var(--primary); }
 #print-root .lg.a, #print-root .hb-t i { background: var(--primary); } #print-root .ch-pt { display: none; }
 #print-root .rp-cover { border-block-end: 2pt solid var(--primary); padding-block-end: 10pt; margin-block-end: 12pt; }
 #print-root .rp-brand { display: flex; align-items: center; gap: 7pt; font-size: 11pt; } #print-root .rp-brand i { width: 13pt; height: 13pt; border-radius: 4pt; background: var(--accent); }

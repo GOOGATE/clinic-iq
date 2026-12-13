@@ -9,3 +9,5 @@
 .fw-thread { display: flex; flex-direction: column; gap: 10px; } .fw-thread li { padding: 10px 14px; border-radius: var(--r-md); background: var(--field); border: 1px solid var(--line); border-inline-start: 3px solid var(--accent); }
 .fw-thread header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } .fw-thread small { color: var(--ink3); white-space: nowrap; } .fw-thread p { overflow-wrap: anywhere; white-space: pre-wrap; }
 .fw-end { display: flex; justify-content: flex-end; margin-top: -6px; }
+/* الردّ والملاحظة: اتجاه كل سطر من نصّه (عربي في واجهة إنجليزية والعكس) */
+#fw-reply, #fw-note { unicode-bidi: plaintext; }

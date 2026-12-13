@@ -30,7 +30,7 @@ Object.assign(T, {
   'alog.g.place': ['Places', 'الأماكن'], 'alog.g.account': ['Accounts', 'الحسابات'], 'alog.g.rating': ['Ratings', 'التقييمات'], 'alog.g.ticket': ['Tickets', 'البلاغات'], 'alog.g.settings': ['Settings', 'الإعدادات'], 'alog.g.auth': ['Sign-in', 'الدخول'], 'alog.g.report': ['Reports', 'التقارير'],
   'alog.cAt': ['Time', 'الوقت'], 'alog.cWho': ['Who', 'من'], 'alog.cAct': ['Action', 'الفعل'], 'alog.cTarget': ['On', 'على'], 'alog.cRes': ['Result', 'النتيجة'], 'alog.ok': ['Done', 'نجح'], 'alog.fail': ['Failed', 'فشل'],
   'act.ticket.reply': ['Replied to a ticket', 'ردّ على بلاغ'], 'act.ticket.close': ['Closed a ticket', 'أغلق بلاغاً'], 'act.ticket.open': ['Marked a ticket open', 'علّم بلاغاً مفتوحاً'], 'act.ticket.reopen': ['Reopened a ticket', 'أعاد فتح بلاغ'], 'act.ticket.note': ['Wrote an internal note', 'كتب ملاحظة داخلية'],
-  'act.rating.hide': ['Hid a rating', 'أخفى تقييماً'], 'act.rating.show': ['Showed a rating', 'أظهر تقييماً'], 'act.settings.update': ['Changed the settings', 'عدّل الإعدادات'], 'act.auth.login': ['Signed in', 'سجّل الدخول'], 'act.report.export': ['Exported a report', 'صدّر تقريراً'],
+  'act.rating.hide': ['Hid a rating', 'أخفى تقييماً'], 'act.rating.keep': ['Cleared a report on a rating', 'أبقى تقييماً مبلَّغاً عنه'], 'rat.keep': ['Rating is fine — clear the report', 'التقييم سليم — أزل البلاغ'], 'rat.kept': ['Report cleared; the rating stays', 'أُزيل البلاغ والتقييم باقٍ'], 'act.rating.show': ['Showed a rating', 'أظهر تقييماً'], 'act.settings.update': ['Changed the settings', 'عدّل الإعدادات'], 'act.auth.login': ['Signed in', 'سجّل الدخول'], 'act.report.export': ['Exported a report', 'صدّر تقريراً'],
 });
 
 /* ---------------------------------------------------------------- خادم وهمي — يُستبدل عند الربط
@@ -129,12 +129,14 @@ PAGES.ratings = () => {
 };
 DRAWERS.rating = dr => {
   const x = dr.row, p = DB.byId[x.place];
-  return { title: t('rat.t', p.name), sub: fwRtSt(x), foot: fwRtBtn(x, false),
+  return { title: t('rat.t', p.name), sub: fwRtSt(x), foot: (x.flagged && !x.hidden ? btn(t('rat.keep'), { a: 'ratingKeep', ico: 'check-circle', attrs: `data-id="${x.id}"` }) : '') + fwRtBtn(x, false),
     body: (x.flagged && !x.hidden ? fwNote(ic('flag', 18), t('rat.flagH'), 'warn') : '') + kv([[t('rat.cWho'), esc(x.name)], [t('rat.cStars'), stars(x.stars)], [t('rat.cTime'), esc(dFull(x.at))], [t('rat.cTags'), x.tags.map(tag).join(' ')]])
       + `<h3 class="m-sec">${t('rat.cNote')}</h3>${x.note ? `<p class="fw-msg" dir="auto">${esc(x.note)}</p>` : `<p class="hint">${t('rat.noNote')}</p>`}` };
 };
 Object.assign(A, {
   ratingOpen(d) { const row = fwRow('ratings', d.id); if (row) openDrawer({ type: 'rating', row }); },
+  // بلاغ رُوجع والتقييم سليم: يُزال البلاغ ويبقى التقييم ظاهراً
+  async ratingKeep(d) { const x = fwRow('ratings', d.id); try { const row = await api.patch('ratings', x.id, { flagged: false }); api.audit('rating.keep', t('act.rating.keep'), DB.byId[x.place].name); if (S.drawer?.row?.id === x.id) S.drawer.row = row; fresh('fw:rt'); tbReload('ratings'); toast(t('rat.kept')); render(); } catch { toast(t('loadFail'), 'err'); } },
   ratingWaiting() { Object.assign(S.tb.ratings, { filters: { flagged: 'true', hidden: 'false' }, page: 1 }); render(); },
   ratingToggle(d, el, e) {
     e?.stopPropagation(); const x = fwRow('ratings', d.id), hide = !x.hidden;

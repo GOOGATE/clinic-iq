@@ -103,8 +103,8 @@ function rpModel(kind, r, { m, pm, pays, prevPays, g }) {
     M.kpis = pl ? [K(t('rpFirst'), g.patients, g.prevPatients, 'n', gsp), book]
       : [K(t('kNew'), g.patients, g.prevPatients, 'n', gsp), K(t('rpNewPl'), g.places, g.prevPlaces), K(t('rpAct'), m.activePlaces, null, 'n', null, true, t('tkOf', fmt(m.allPlaces))), book];
     const gg = Object.entries(g.byGov).sort(by('patients'));
-    const grow = C(t('rpChGrow'), t('rpDaily'), chLine([{ name: t('rpThis'), vals: s.map(x => x.bookings) }, { name: t('rpPrevP'), vals: pm.series.map(x => x.bookings), cls: 'rp-prev' }], lbl, { h: all ? 230 : 170 }), 2, [['a', t('rpThis')], ['rp-prev', t('rpPrevP')]]);
-    const newC = C(t(pl ? 'rpFirst' : 'rpChNew'), t('rpDaily'), chCols(g.days.map((x, i) => ({ label: lbl[i], v: x.patients })), { h: 170, cls: 'solid' }));
+    const grow = C(t('rpChGrow'), t('rpDaily'), chLine([{ name: t('rpThis'), vals: s.map(x => x.bookings) }, { name: t('rpPrevP'), vals: pm.series.map(x => x.bookings), cls: 'l2 rp-prev' }], lbl, { h: all ? 230 : 170 }), 2, [['a', t('rpThis')], ['rp-prev', t('rpPrevP')]]);
+    const newC = C(t(pl ? 'rpFirst' : 'rpChNew'), pl ? t('rpDaily') : '', chCols(g.days.map((x, i) => ({ label: lbl[i], v: x.patients })), { h: 170, cls: 'solid' }));
     const byG = all && C(t('rpChNewGov'), '', chBars(gg.slice(0, 7).map(([id, x]) => ({ label: govName(id), v: x.patients }))), 1);
     M.rows = n > 1 ? [[grow, byG], [newC]] : [[byG]];
     M.days = { head: [hDay, [t(pl ? 'rpFirst' : 'kNew'), 'n'], [t('rpNewPl'), 'n'], hBook, hPrev], rows: s.map((x, i) => [x.day, g.days[i].patients, g.days[i].places, x.bookings, pm.series[i].bookings]) };
@@ -129,7 +129,7 @@ function rpBody(M) {
   const tcard = (title, sub, tb, max) => `<section class="card rp-tb"><header class="card-h"><div><h3>${esc(title)}</h3>${sub ? `<p>${esc(sub)}</p>` : ''}</div></header><div class="tb-wrap">${rpTable(tb, 'tbl', max)}</div></section>`;
   const tbs = [M.showGov && tcard(t('rpTbGov'), '', M.govs), M.showPl && M.places.rows.length && tcard(t('rpTbPl'), rpTopSub(M), M.places, RP_TOP)].filter(Boolean);
   return `<div class="cols c${M.kpis.length}">${M.kpis.map(kpi).join('')}</div>${M.note ? `<p class="rp-note">${ic('info', 16)}<span>${esc(M.note)}</span></p>` : ''}
-    ${M.rows.map(row => `<div class="cols ${row.length < 2 ? '' : row[0].w > 1 ? 'c21' : 'c2'}">${row.map(chart).join('')}</div>`).join('')}
+    ${M.rows.map(row => `<div class="cols ${row.length < 2 ? 'rp-solo' : row[0].w > 1 ? 'c21' : 'c2'}">${row.map(chart).join('')}</div>`).join('')}
     ${tbs.length ? `<div class="cols ${tbs.length > 1 && M.govs.head.length < 6 ? 'c2' : ''}">${tbs.join('')}</div>` : ''}`;
 }
 // ورقة A4: غلاف قصير، الأرقام، الرسوم نفسها (SVG متّجه)، ثم الجداول. نصّ حقيقي كلّه — لا صور.
@@ -168,7 +168,7 @@ Object.assign(A, {
   rpStep(d) {
     const v = RP(), r = rpRange(), n = +d.v, today = dayKey(NOW);
     if (v.per === 'range') { let to = rpAdd(r.to, n * r.days); if (to > today) to = today; v.to = to; v.from = rpAdd(to, 1 - r.days); }
-    else { const at = v.per === 'month' ? rpMon(r.from, n) : rpAdd(r.from, n * (v.per === 'week' ? 7 : 1)); v.at = at > today ? today : at; }
+    else { const at = v.per === 'month' ? rpMon(r.from, n) : rpAdd(r.from, n * (v.per === 'week' ? 7 : 1)); v.at = at > today ? today : at; if (rpRange().last) v.at = today; }   // الفترة الجارية ترتكز على اليوم
     render();
   },
   // اختيار مكان يغلب المحافظة؛ وتغيير المحافظة يُسقط مكاناً ليس فيها
