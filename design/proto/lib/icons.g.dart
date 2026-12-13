@@ -7,6 +7,7 @@ class Ico {
 }
 
 abstract final class Ph {
+  static const arrowClockwise = Ico(0xe036, 0xe037, 0xe036);
   static const arrowRight = Ico(0xe06c, 0xe06d, 0xe06c);
   static const baby = Ico(0xe774, 0xe775, 0xe774);
   static const bell = Ico(0xe0ce, 0xe0cf, 0xe0ce);

@@ -1,514 +1,655 @@
-// الشاشات الست لكل اتجاه — مبنيّة لمهمّة Clinic IQ: المحافظة ← عيادات ومختبرات ← دوري الآن. بيانات وهمية.
-import 'package:flutter/widgets.dart';
-import 'icons.g.dart';
+// الشاشات — مبنيّة لمهمّة Clinic IQ: المحافظة ← عيادات ومختبرات ← دوري الآن. بيانات وهمية. كلّها تتمرّر وتستجيب.
+import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/widgets.dart';
+
+import 'app.dart';
+import 'glass.dart';
+import 'icons.g.dart';
 import 'kit.dart';
 import 'look.dart';
+import 'motion.dart';
+import 'shapes.dart';
 
-typedef Place = ({String name, String sub, String status, bool open, String? fee, IconFn icon});
+typedef Place = ({String name, String sub, String status, bool open, String? fee, Ico icon});
 
-final places = <Place>[
+const clinics = <Place>[
   (name: 'عيادة د. سلام كريم', sub: 'أطفال · المنصور', status: 'مفتوحة الآن', open: true, fee: '20,000', icon: Ph.baby),
   (name: 'عيادة د. عمر حسن', sub: 'أسنان · الكرادة', status: 'تفتح 4:00 م', open: false, fee: '15,000', icon: Ph.tooth),
   (name: 'عيادة د. نور العبيدي', sub: 'باطنية · الكرادة', status: 'مفتوحة الآن', open: true, fee: '25,000', icon: Ph.stethoscope),
   (name: 'عيادة د. هدى الجبوري', sub: 'نسائية · الجادرية', status: 'مفتوحة الآن', open: true, fee: '25,000', icon: Ph.heartbeat),
+];
+const labs = <Place>[
+  (name: 'مختبر بابل للتحاليل', sub: 'مختبر · المنصور', status: 'مفتوح الآن', open: true, fee: null, icon: Ph.flask),
   (name: 'مختبر دجلة للتحاليل', sub: 'مختبر · زيونة', status: 'مفتوح الآن', open: true, fee: null, icon: Ph.flask),
+  (name: 'مختبر النخيل', sub: 'مختبر · الكرادة', status: 'يفتح 8:00 ص', open: false, fee: null, icon: Ph.flask),
 ];
 
-// 44 فوق: مكان شريط الحالة في الهاتف
-const _pad = EdgeInsetsDirectional.fromSTEB(20, 52, 20, 24);
-
-/// هيكل الشاشة: الخلفية، المحتوى، ثم شريط التنقّل أو زرّ أسفل.
-Widget frame(Look l, List<Widget> children, {int? nav, Widget? bottom, EdgeInsetsGeometry padding = _pad}) => Directionality(
-      textDirection: TextDirection.rtl,
-      child: Stack(children: [
-        Positioned.fill(child: Backdrop(l)),
-        Column(children: [
-          Expanded(child: ClipRect(child: ListView(padding: padding, physics: const NeverScrollableScrollPhysics(), children: children))),
-          if (bottom != null) Padding(padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 28), child: bottom),
-          if (nav != null) NavBar(l, nav),
-        ]),
-      ]),
-    );
+const _side = 20.0, _top = 54.0;
+const _bounce = BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
 
 Widget gap(double h) => SizedBox(height: h);
 
-class GovChip extends StatelessWidget {
-  const GovChip(this.l, {super.key, this.onBand = false});
-  final Look l;
-  final bool onBand;
-  @override
-  Widget build(BuildContext context) {
-    final fg = switch (l.kind) { Kind.door => l.onAccent, Kind.abbasi => onBand ? const Color(0xFFFFF8F0) : l.primary, Kind.afia => l.ink };
-    final row = Row(mainAxisSize: MainAxisSize.min, children: [
-      ic(l, Ph.mapPin, size: 17, color: l.kind == Kind.afia ? l.primary : fg),
-      const SizedBox(width: 6),
-      Text('بغداد', style: l.b(14.5, FontWeight.w700, fg, 1.2)),
-      const SizedBox(width: 6),
-      ic(l, Ph.caretDown, size: 13, color: fg, style: IconStyle.bold),
-    ]);
-    return switch (l.kind) {
-      Kind.door => Container(height: 44, padding: const EdgeInsets.symmetric(horizontal: 14), decoration: BoxDecoration(color: l.accent, borderRadius: BorderRadius.circular(10)), child: row),
-      Kind.abbasi => SizedBox(height: 44, child: row),
-      Kind.afia => Container(height: 44, padding: const EdgeInsets.symmetric(horizontal: 16), decoration: panelDeco(l, r: 20), child: row),
-    };
-  }
-}
+void _push(BuildContext c, Widget page) => Navigator.of(c).push(glassRoute<void>(page));
 
-Widget _title(Look l, String t) => Text(t, style: l.h(l.kind == Kind.door ? 34 : 28, l.kind == Kind.door ? FontWeight.w900 : (l.kind == Kind.afia ? FontWeight.w800 : FontWeight.w700), l.ink, 1.25));
+Widget _title(Look l, String t) => Text(t, style: l.h(l.kind == Kind.door ? 34 : 28, l.kind == Kind.door ? FontWeight.w900 : FontWeight.w700, l.ink, 1.25));
 
 Widget _label(Look l, String t) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t, style: l.b(12.5, FontWeight.w700, l.ink3, 1.3)));
 
-Widget _topBar(Look l, String title) => SizedBox(
-    height: 48,
-    child: Row(children: [
-      IconBtn(l, Ph.arrowRight),
-      const SizedBox(width: 14),
-      Expanded(child: Text(title, style: l.h(19, l.kind == Kind.door ? FontWeight.w800 : FontWeight.w700, l.ink, 1.3))),
-    ]));
+Widget _topBar(BuildContext c, String title) {
+  final l = lk(c);
+  return SizedBox(
+      height: 48,
+      child: Row(children: [
+        IconBtn(Ph.arrowRight, key: const ValueKey('back'), onTap: () => Navigator.of(c).maybePop()),
+        const SizedBox(width: 14),
+        Expanded(child: Text(title, style: l.h(19, l.kind == Kind.door ? FontWeight.w800 : FontWeight.w700, l.ink, 1.3))),
+      ]));
+}
 
-// ---------------------------------------------------------------- قائمة الأماكن (عرض محايد: بلا تقييم ولا ترتيب تفضيل)
-class PlaceList extends StatelessWidget {
-  const PlaceList(this.l, this.items, {super.key});
-  final Look l;
-  final List<Place> items;
+class GovChip extends StatelessWidget {
+  const GovChip({super.key});
   @override
   Widget build(BuildContext context) {
-    Widget status(Place p) => StatusDot(l, p.status, color: p.open ? l.ok : l.ink3);
-    switch (l.kind) {
-      case Kind.door:
-        return Column(children: [
-          for (final p in items)
-            Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                decoration: panelDeco(l),
-                child: IntrinsicHeight(
-                    child: Row(children: [
-                  Padding(padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 12), child: IconBox(l, p.icon)),
-                  Expanded(
-                      child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 11),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(p.name, style: l.h(15.5, FontWeight.w800, l.ink, 1.35)),
-                            Text(p.sub, style: l.b(13, FontWeight.w400, l.ink2, 1.4)),
-                            const SizedBox(height: 5),
-                            status(p),
-                          ]))),
-                  CustomPaint(painter: Dashes(l.ink3.withValues(alpha: .5), vertical: true), child: const SizedBox(width: 1.5, height: double.infinity)),
-                  SizedBox(
-                      width: 86,
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Text(p.fee ?? 'تحاليل', style: l.h(p.fee == null ? 13.5 : 16.5, FontWeight.w900, l.ink, 1.2)),
-                        Text(p.fee == null ? 'حسب التحليل' : 'د.ع', style: l.b(11, FontWeight.w500, l.ink3, 1.4)),
-                      ])),
-                ]))),
-        ]);
-      case Kind.abbasi:
-        return Column(children: [
-          for (final p in items)
-            Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Panel(l,
-                    r: 20,
-                    padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 16, 12),
-                    child: Row(children: [
-                      IconBox(l, p.icon, size: 54),
-                      const SizedBox(width: 14),
-                      Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(p.name, style: l.h(14.5, FontWeight.w700, l.ink, 1.5)),
-                        Text(p.sub, style: l.b(13, FontWeight.w400, l.ink2, 1.4)),
-                        const SizedBox(height: 7),
-                        Row(children: [
-                          status(p),
-                          const Spacer(),
-                          Text(p.fee == null ? 'حسب التحليل' : '${p.fee} د.ع', style: l.b(13, FontWeight.w700, l.primary, 1.3)),
-                        ]),
-                      ])),
-                    ]))),
-        ]);
-      case Kind.afia:
-        return Panel(l,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-            child: Column(children: [
-              for (final (i, p) in items.indexed)
-                Container(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: l.line))),
-                    child: Row(children: [
-                      IconBox(l, p.icon, size: 50),
-                      const SizedBox(width: 14),
-                      Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(p.name, style: l.h(15.5, FontWeight.w700, l.ink, 1.25)),
-                        Text(p.sub, style: l.b(13, FontWeight.w400, l.ink2, 1.3)),
-                        const SizedBox(height: 4),
-                        status(p),
-                      ])),
-                      Text(p.fee == null ? 'حسب التحليل' : '${p.fee} د.ع', style: l.b(13, FontWeight.w700, l.ink, 1.3)),
-                    ])),
-            ]));
-    }
+    final l = lk(context), door = l.kind == Kind.door, fg = door ? l.onAccent : l.ink, shape = ctlShape(l, door: 13);
+    return Press(
+        shape: shape,
+        scale: .94,
+        child: Glass(
+            shape: shape,
+            fill: door ? l.accent : null,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: SizedBox(
+                height: 44,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  ic(l, Ph.mapPin, size: 17, color: door ? fg : l.primary),
+                  const SizedBox(width: 6),
+                  Text('بغداد', style: l.b(14.5, FontWeight.w700, fg, 1.2)),
+                  const SizedBox(width: 6),
+                  ic(l, Ph.caretDown, size: 13, color: fg, style: IconStyle.bold),
+                ]))));
   }
 }
 
-Widget _listHead(Look l, String t, String action) => Row(children: [
-      Text(t, style: l.h(17, l.kind == Kind.door ? FontWeight.w800 : FontWeight.w700, l.ink, 1.3)),
-      const Spacer(),
-      Text(action, style: l.b(13.5, FontWeight.w700, l.kind == Kind.door ? l.ink : l.primary, 1.3)),
+// ---------------------------------------------------------------- بطاقة المكان (عرض محايد: بلا تقييم ولا ترتيب تفضيل)
+class PlaceCard extends StatelessWidget {
+  const PlaceCard(this.p, {super.key, this.onTap});
+  final Place p;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final l = lk(context);
+    final status = StatusDot(p.status, color: p.open ? l.ok : l.ink3);
+    if (l.kind == Kind.door) {
+      return Surface(
+          onTap: onTap,
+          padding: EdgeInsets.zero,
+          child: IntrinsicHeight(
+              child: Row(children: [
+            Padding(padding: const EdgeInsets.all(12), child: IconBox(p.icon)),
+            Expanded(
+                child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(p.name, style: l.h(15.5, FontWeight.w800, l.ink, 1.35)),
+                      Text(p.sub, style: l.b(13, FontWeight.w400, l.ink2, 1.4)),
+                      const SizedBox(height: 5),
+                      status,
+                    ]))),
+            CustomPaint(painter: Dashes(l.ink3.withValues(alpha: .5), vertical: true), child: const SizedBox(width: 1.5, height: double.infinity)),
+            SizedBox(
+                width: 86,
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Text(p.fee ?? 'تحاليل', style: l.h(p.fee == null ? 13.5 : 16.5, FontWeight.w900, l.ink, 1.2)),
+                  Text(p.fee == null ? 'حسب التحليل' : 'د.ع', style: l.b(11, FontWeight.w500, l.ink3, 1.4)),
+                ])),
+          ])));
+    }
+    return Surface(
+        onTap: onTap,
+        r: 22,
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 16, 12),
+        child: Row(children: [
+          IconBox(p.icon, size: 54),
+          const SizedBox(width: 14),
+          Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(p.name, style: l.h(14.5, FontWeight.w700, l.ink, 1.5)),
+            Text(p.sub, style: l.b(13, FontWeight.w400, l.ink2, 1.4)),
+            const SizedBox(height: 7),
+            Row(children: [status, const Spacer(), Text(p.fee == null ? 'حسب التحليل' : '${p.fee} د.ع', style: l.b(13, FontWeight.w700, l.primary, 1.3))]),
+          ])),
+        ]));
+  }
+}
+
+Widget _places(BuildContext c, List<Place> items, {int from = 0}) => Column(children: [
+      for (final (i, p) in items.indexed)
+        Padding(padding: const EdgeInsets.only(bottom: 12), child: Stagger(from + i, child: PlaceCard(p, key: ValueKey('place$i'), onTap: () => _push(c, const PlacePage())))),
     ]);
 
-// ---------------------------------------------------------------- 1) الرئيسية
-Widget home(Look l) {
-  final rest = [
-    gap(20),
-    Search(l),
-    gap(18),
-    Seg(l, const ['عيادات', 'مختبرات']),
-    gap(16),
-    _listHead(l, 'في بغداد', 'عرض الكل'),
-    gap(10),
-    PlaceList(l, places.sublist(0, 2)),
-  ];
-  switch (l.kind) {
-    case Kind.door:
-      return frame(l, nav: 0, [
-        Row(children: [GovChip(l), const Spacer(), IconBtn(l, Ph.bell)]),
-        gap(20),
-        Text('صباح الخير، علي', style: l.b(15, FontWeight.w500, l.ink2, 1.3)),
-        Text('دورك الآن', style: l.h(38, FontWeight.w900, l.ink, 1.2)),
-        gap(12),
-        QueueHero(l),
-        gap(10),
-        Steps(l),
-        ...rest,
-      ]);
-    case Kind.abbasi:
-      final band = l.dark ? const Color(0xFF4A2410) : l.primary;
-      const fg = Color(0xFFFFF8F0);
-      return frame(l, nav: 0, padding: EdgeInsets.zero, [
-        Stack(children: [
-          SizedBox(height: 252, width: double.infinity, child: ColoredBox(color: band, child: CustomPaint(painter: Lattice(fg.withValues(alpha: .16), cell: 40, fade: false)))),
-          Padding(
-              padding: _pad,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [GovChip(l, onBand: true), const Spacer(), IconBtn(l, Ph.bell, fg: fg, fill: fg.withValues(alpha: .16))]),
-                gap(12),
-                Text('صباح الخير', style: l.b(14, FontWeight.w400, fg.withValues(alpha: .85), 1.3)),
-                Text('علي الربيعي', style: l.h(24, FontWeight.w700, fg, 1.45)),
-                gap(14),
-                QueueHero(l),
-                ...rest,
+// ---------------------------------------------------------------- 1) الرئيسية — بطاقة الدور بطلتها؛ سحب للتحديث
+class Home extends StatefulWidget {
+  const Home({super.key});
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> {
+  final _ctrl = ScrollController();
+  final _pull = ValueNotifier<double>(0);
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl.addListener(() {
+      AppScope.of(context).live.scroll = _ctrl.offset;
+      _pull.value = math.max(0, -_ctrl.offset);
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    _ctrl.dispose();
+    _pull.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    final app = AppScope.of(context);
+    // أُفلت الإصبع والقائمة مسحوبة أكثر من 76: حدِّث
+    if (n is ScrollUpdateNotification && n.dragDetails == null && n.metrics.pixels < -76 && !app.refreshing) {
+      app.set(() => app.refreshing = true);
+      _t = Timer(const Duration(milliseconds: 1500), () => app.set(() {
+            app.refreshing = false;
+            app.gen++;
+          }));
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = lk(context), app = AppScope.of(context), door = l.kind == Kind.door;
+    final list = app.seg == 0 ? clinics : labs;
+    return Stack(children: [
+      NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: ListView(controller: _ctrl, physics: _bounce, padding: const EdgeInsetsDirectional.fromSTEB(_side, _top, _side, 24), children: [
+          Stagger(0, child: Row(children: [const GovChip(), const Spacer(), const IconBtn(Ph.bell, badge: true)])),
+          gap(door ? 18 : 14),
+          Stagger(
+              1,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(door ? 'صباح الخير، علي' : 'صباح الخير', style: l.b(door ? 15 : 14, FontWeight.w500, l.ink2, 1.3)),
+                Text(door ? 'دورك الآن' : 'علي الربيعي', style: l.h(door ? 38 : 26, door ? FontWeight.w900 : FontWeight.w700, l.ink, door ? 1.2 : 1.45)),
               ])),
+          gap(12),
+          Stagger(2, child: QueueHero(ahead: app.ahead, now: app.now)),
+          gap(18),
+          const Stagger(3, child: Search()),
+          gap(16),
+          Stagger(4, child: Seg(const ['عيادات', 'مختبرات'], index: app.seg, onChanged: (i) => app.set(() => app.seg = i))),
+          gap(16),
+          Stagger(
+              5,
+              child: Row(children: [
+                Text('في بغداد', style: l.h(17, door ? FontWeight.w800 : FontWeight.w700, l.ink, 1.3)),
+                const Spacer(),
+                Press(
+                    key: const ValueKey('all'),
+                    onTap: () => _push(context, const PlacesPage()),
+                    scale: .92,
+                    child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('عرض الكل', style: l.b(13.5, FontWeight.w700, door ? l.ink : l.primary, 1.3)))),
+              ])),
+          gap(6),
+          AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              child: app.refreshing
+                  ? Column(key: const ValueKey('sk'), children: [for (var i = 0; i < 3; i++) Padding(padding: const EdgeInsets.only(bottom: 12), child: Skeleton(height: door ? 86 : 92, radius: door ? 18 : 22))])
+                  : KeyedSubtree(key: ValueKey('l${app.seg}-${app.gen}'), child: _places(context, list, from: app.gen == 0 && app.seg == 0 ? 6 : 0))),
         ]),
-      ]);
-    case Kind.afia:
-      return frame(l, nav: 0, [
-        Row(children: [
-          Container(
-              width: 48, height: 48, alignment: Alignment.center, decoration: BoxDecoration(color: l.tint, borderRadius: leaf(22)), child: Text('ع', style: l.h(20, FontWeight.w800, l.primary, 1.1))),
-          const SizedBox(width: 12),
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('صباح الخير', style: l.b(13, FontWeight.w400, l.ink3, 1.2)),
-            Text('علي الربيعي', style: l.h(20, FontWeight.w800, l.ink, 1.2)),
-          ]),
-          const Spacer(),
-          GovChip(l),
-        ]),
-        gap(20),
-        QueueHero(l),
-        ...rest,
-      ]);
+      ),
+      // مؤشّر السحب: ينزل مع الإصبع ويدور، ويصير دوّاراً أثناء التحديث
+      Positioned(
+          top: 6,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+              child: ValueListenableBuilder(
+                  valueListenable: _pull,
+                  builder: (context, p, _) {
+                    final v = app.refreshing ? 1.0 : (p / 76).clamp(0.0, 1.0);
+                    return Opacity(
+                        opacity: v,
+                        child: Transform.translate(
+                            offset: Offset(0, 40 * v),
+                            child: Center(
+                                child: Glass(
+                                    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(22))),
+                                    blur: true,
+                                    child: SizedBox.square(
+                                        dimension: 44,
+                                        child: Center(
+                                            child: app.refreshing
+                                                ? Spinner(color: door ? l.ink : l.primary)
+                                                : Transform.rotate(angle: v * math.pi * 1.5, child: ic(l, Ph.arrowClockwise, size: 20, color: door ? l.ink : l.primary))))))));
+                  }))),
+    ]);
   }
 }
 
 // ---------------------------------------------------------------- 2) اختيار المحافظة وقائمة الأماكن
-Widget placesList(Look l) {
-  Widget strip(List<String> xs) => SizedBox(
-      height: 40,
-      child: OverflowBox(
-          alignment: AlignmentDirectional.centerStart,
-          maxWidth: 900,
-          child: Row(children: [for (final (i, x) in xs.indexed) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: Pick(l, x, on: i == 0))])));
-  return frame(l, nav: 0, [
-    _title(l, 'عيادات ومختبرات'),
-    gap(14),
-    _label(l, 'المحافظة'),
-    strip(const ['بغداد', 'البصرة', 'نينوى', 'أربيل', 'النجف', 'كربلاء', 'بابل', 'السليمانية']),
-    gap(16),
-    Search(l),
-    gap(18),
-    Seg(l, const ['عيادات', 'مختبرات']),
-    gap(16),
-    _label(l, 'التخصّص'),
-    strip(const ['الكل', 'باطنية', 'أطفال', 'أسنان', 'جلدية', 'نسائية', 'عيون']),
-    gap(18),
-    Row(children: [
-      Text('4 عيادات · مرتّبة أبجدياً', style: l.b(12.5, FontWeight.w500, l.ink3, 1.3)),
-      const Spacer(),
-      Text('كل المناطق', style: l.b(13, FontWeight.w700, l.kind == Kind.door ? l.ink : l.primary, 1.3)),
-      const SizedBox(width: 4),
-      ic(l, Ph.caretDown, size: 12, color: l.kind == Kind.door ? l.ink : l.primary, style: IconStyle.bold),
-    ]),
-    gap(10),
-    PlaceList(l, places.sublist(0, 4)),
-  ]);
+class PlacesPage extends StatefulWidget {
+  const PlacesPage({super.key});
+  @override
+  State<PlacesPage> createState() => _PlacesPageState();
 }
 
-// ---------------------------------------------------------------- 3) صفحة المكان
-Widget placePage(Look l) {
-  Widget action(IconFn i, String t) => Expanded(
-      child: Container(
-          height: 78,
-          decoration: panelDeco(l, r: l.kind == Kind.afia ? 26 : (l.kind == Kind.abbasi ? 18 : 12)),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            ic(l, i, size: 24, color: l.kind == Kind.door ? l.ink : l.primary),
-            const SizedBox(height: 6),
-            Text(t, style: l.b(12.5, FontWeight.w700, l.ink, 1.2)),
-          ])));
-  Widget info(IconFn i, String k, String v, {bool first = false}) => Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: l.line))),
-      child: Row(children: [
-        ic(l, i, size: 20, color: l.kind == Kind.door ? l.ink : l.primary),
-        const SizedBox(width: 12),
-        Text(k, style: l.b(14, FontWeight.w400, l.ink2, 1.3)),
-        const Spacer(),
-        Text(v, style: l.b(14, FontWeight.w700, l.ink, 1.3)),
-      ]));
-  return frame(l, bottom: Btn(l, 'احجز دور', icon: Ph.ticket, full: true), [
-    _topBar(l, ''),
-    gap(14),
-    Row(children: [
-      IconBox(l, Ph.stethoscope, size: 64),
-      const SizedBox(width: 16),
-      Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('عيادة د. نور العبيدي', style: l.h(21, l.kind == Kind.door ? FontWeight.w900 : FontWeight.w700, l.ink, 1.35)),
-        Text('عيادة · باطنية', style: l.b(14, FontWeight.w400, l.ink2, 1.4)),
-        const SizedBox(height: 6),
-        StatusDot(l, 'مفتوحة الآن · تغلق 9:00 م'),
-      ])),
-    ]),
-    gap(18),
-    Panel(l,
-        padding: EdgeInsets.zero,
-        child: Column(children: [
-          MapBox(l),
-          Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 14),
-              child: Row(children: [
-                Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('بغداد · الكرادة', style: l.b(14.5, FontWeight.w700, l.ink, 1.4)),
-                  Text('قرب ساحة كهرمانة', style: l.b(13, FontWeight.w400, l.ink2, 1.4)),
-                ])),
-                Btn(l, 'الاتجاهات', icon: Ph.navigationArrow, primary: false, height: 40),
-              ])),
-        ])),
-    gap(12),
-    Row(children: [
-      action(Ph.phone, 'اتصال'),
-      const SizedBox(width: 10),
-      action(Ph.whatsappLogo, 'واتساب'),
-      const SizedBox(width: 10),
-      action(Ph.chatCircleDots, 'راسل الاستقبال'),
-    ]),
-    gap(12),
-    Panel(l,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        child: Column(children: [
-          info(Ph.clock, 'السبت – الخميس', '4:00 م – 9:00 م', first: true),
-          info(Ph.calendarX, 'الجمعة', 'مغلقة'),
-          info(Ph.money, 'سعر الكشف', '25,000 د.ع'),
-          info(Ph.wallet, 'الدفع', 'عند الاستقبال'),
-        ])),
-    gap(14),
-    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      ic(l, Ph.info, size: 17, color: l.ink3),
-      const SizedBox(width: 8),
-      Expanded(child: Text('الحجز يعطيك رقم دور لليوم اللي تختاره، وتتابع دورك من التطبيق.', style: l.b(12.5, FontWeight.w400, l.ink3, 1.5))),
-    ]),
-  ]);
+class _PlacesPageState extends State<PlacesPage> {
+  int gov = 0, spec = 0, seg = 0;
+  @override
+  Widget build(BuildContext context) {
+    final l = lk(context);
+    Widget strip(List<String> xs, int on, ValueChanged<int> pick) => SizedBox(
+        height: 42,
+        child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            clipBehavior: Clip.none,
+            itemCount: xs.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (_, i) => Center(child: Pick(xs[i], on: i == on, onTap: () => pick(i)))));
+    final list = seg == 0 ? clinics : labs;
+    return ListView(physics: _bounce, padding: const EdgeInsetsDirectional.fromSTEB(_side, _top, _side, 32), children: [
+      _topBar(context, ''),
+      gap(10),
+      Stagger(0, child: _title(l, 'عيادات ومختبرات')),
+      gap(14),
+      Stagger(1, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_label(l, 'المحافظة'), strip(const ['بغداد', 'البصرة', 'نينوى', 'أربيل', 'النجف', 'كربلاء', 'بابل', 'السليمانية'], gov, (i) => setState(() => gov = i))])),
+      gap(16),
+      const Stagger(2, child: Search()),
+      gap(16),
+      Stagger(3, child: Seg(const ['عيادات', 'مختبرات'], index: seg, onChanged: (i) => setState(() => seg = i))),
+      gap(16),
+      Stagger(4, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_label(l, 'التخصّص'), strip(const ['الكل', 'باطنية', 'أطفال', 'أسنان', 'جلدية', 'نسائية', 'عيون'], spec, (i) => setState(() => spec = i))])),
+      gap(16),
+      Stagger(
+          5,
+          child: Row(children: [
+            Text('${list.length} ${seg == 0 ? 'عيادات' : 'مختبرات'} · مرتّبة أبجدياً', style: l.b(12.5, FontWeight.w500, l.ink3, 1.3)),
+            const Spacer(),
+            Text('كل المناطق', style: l.b(13, FontWeight.w700, l.kind == Kind.door ? l.ink : l.primary, 1.3)),
+            const SizedBox(width: 4),
+            ic(l, Ph.caretDown, size: 12, color: l.kind == Kind.door ? l.ink : l.primary, style: IconStyle.bold),
+          ])),
+      gap(10),
+      AnimatedSwitcher(duration: const Duration(milliseconds: 240), child: KeyedSubtree(key: ValueKey(seg), child: _places(context, list, from: seg == 0 ? 6 : 0))),
+    ]);
+  }
 }
+
+// ---------------------------------------------------------------- 3) صفحة المكان — زرّ الحجز في شريط زجاجي يطفو
+class PlacePage extends StatelessWidget {
+  const PlacePage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final l = lk(context), door = l.kind == Kind.door;
+    Widget action(int i, Ico icon, String t) => Expanded(
+        child: Stagger(3 + i,
+            child: Surface(
+                onTap: () {},
+                padding: EdgeInsets.zero,
+                child: SizedBox(
+                    height: 78,
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      ic(l, icon, size: 24, color: door ? l.ink : l.primary),
+                      const SizedBox(height: 6),
+                      Text(t, style: l.b(12.5, FontWeight.w700, l.ink, 1.2)),
+                    ])))));
+    Widget info(Ico i, String k, String v, {bool first = false}) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: l.line))),
+        child: Row(children: [
+          ic(l, i, size: 20, color: door ? l.ink : l.primary),
+          const SizedBox(width: 12),
+          Text(k, style: l.b(14, FontWeight.w400, l.ink2, 1.3)),
+          const Spacer(),
+          Text(v, style: l.b(14, FontWeight.w700, l.ink, 1.3)),
+        ]));
+    return Stack(children: [
+      ListView(physics: _bounce, padding: const EdgeInsetsDirectional.fromSTEB(_side, _top, _side, 130), children: [
+        _topBar(context, ''),
+        gap(14),
+        Stagger(
+            0,
+            child: Row(children: [
+              const IconBox(Ph.stethoscope, size: 64),
+              const SizedBox(width: 16),
+              Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('عيادة د. نور العبيدي', style: l.h(21, door ? FontWeight.w900 : FontWeight.w700, l.ink, 1.35)),
+                Text('عيادة · باطنية', style: l.b(14, FontWeight.w400, l.ink2, 1.4)),
+                const SizedBox(height: 6),
+                const StatusDot('مفتوحة الآن · تغلق 9:00 م'),
+              ])),
+            ])),
+        gap(18),
+        Stagger(
+            1,
+            child: Surface(
+                padding: EdgeInsets.zero,
+                child: Column(children: [
+                  const MapBox(),
+                  Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 12, 12),
+                      child: Row(children: [
+                        Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('بغداد · الكرادة', style: l.b(14.5, FontWeight.w700, l.ink, 1.4)),
+                          Text('قرب ساحة كهرمانة', style: l.b(13, FontWeight.w400, l.ink2, 1.4)),
+                        ])),
+                        const Btn('الاتجاهات', icon: Ph.navigationArrow, primary: false, height: 42),
+                      ])),
+                ]))),
+        gap(12),
+        Row(children: [action(0, Ph.phone, 'اتصال'), const SizedBox(width: 10), action(1, Ph.whatsappLogo, 'واتساب'), const SizedBox(width: 10), action(2, Ph.chatCircleDots, 'راسل الاستقبال')]),
+        gap(12),
+        Stagger(
+            6,
+            child: Surface(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Column(children: [
+                  info(Ph.clock, 'السبت – الخميس', '4:00 م – 9:00 م', first: true),
+                  info(Ph.calendarX, 'الجمعة', 'مغلقة'),
+                  info(Ph.money, 'سعر الكشف', '25,000 د.ع'),
+                  info(Ph.wallet, 'الدفع', 'عند الاستقبال'),
+                ]))),
+        gap(14),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ic(l, Ph.info, size: 17, color: l.ink3),
+          const SizedBox(width: 8),
+          Expanded(child: Text('الحجز يعطيك رقم دور لليوم اللي تختاره، وتتابع دورك من التطبيق.', style: l.b(12.5, FontWeight.w400, l.ink3, 1.5))),
+        ]),
+      ]),
+      Positioned(left: 0, right: 0, bottom: 0, child: _bottomBar(Btn('احجز دور', key: const ValueKey('book'), icon: Ph.ticket, full: true, onTap: () => _push(context, const BookPage())))),
+    ]);
+  }
+}
+
+/// شريط سفلي زجاجي يطفو فوق المحتوى (ضباب)، فيه الفعل الأساسي في منطقة الإبهام.
+Widget _bottomBar(Widget child) => Glass(
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+    blur: true,
+    thin: true,
+    child: Padding(padding: const EdgeInsetsDirectional.fromSTEB(_side, 14, _side, 30), child: child));
 
 // ---------------------------------------------------------------- 4) الحجز
-Widget book(Look l) {
-  Widget day(String d, String n, {bool on = false, bool off = false}) {
-    final fg = on ? l.onPrimary : (off ? l.ink3 : l.ink);
-    return Expanded(
-        child: Container(
-            height: 68,
-            margin: const EdgeInsetsDirectional.only(end: 8),
-            decoration: switch (l.kind) {
-              Kind.door => BoxDecoration(color: on ? l.primary : null, borderRadius: BorderRadius.circular(10), border: on ? null : Border.all(color: l.line, width: 1.5)),
-              Kind.abbasi => ShapeDecoration(
-                  color: on ? l.primary : l.surface, shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(10), side: on ? BorderSide.none : BorderSide(color: l.line))),
-              Kind.afia => BoxDecoration(
-                  color: on ? l.primary : l.surface,
-                  borderRadius: leaf(22),
-                  boxShadow: [BoxShadow(color: on ? l.primary.withValues(alpha: .35) : l.shadow, blurRadius: 20, offset: const Offset(0, 8), spreadRadius: -10)]),
-            },
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(d, style: l.b(11.5, FontWeight.w500, fg.withValues(alpha: on ? .9 : 1), 1.2)),
-              Text(n, style: l.h(20, l.kind == Kind.door ? FontWeight.w900 : FontWeight.w700, fg, 1.25)),
-            ])));
+class BookPage extends StatefulWidget {
+  const BookPage({super.key});
+  @override
+  State<BookPage> createState() => _BookPageState();
+}
+
+class _BookPageState extends State<BookPage> {
+  int gender = 0;
+  Timer? _t;
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
   }
 
-  return frame(l, bottom: Btn(l, 'أكّد الحجز وخذ رقمك', icon: Ph.ticket, full: true), [
-    _topBar(l, 'حجز دور'),
-    gap(14),
-    Row(children: [
-      IconBox(l, Ph.stethoscope, size: 46),
-      const SizedBox(width: 12),
-      Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('عيادة د. نور العبيدي', style: l.h(15.5, l.kind == Kind.door ? FontWeight.w800 : FontWeight.w700, l.ink, 1.35)),
-        Text('باطنية · الكرادة · سعر الكشف 25,000 د.ع', style: l.b(12.5, FontWeight.w400, l.ink2, 1.4)),
-      ])),
-    ]),
-    gap(20),
-    _label(l, 'اليوم'),
-    Row(children: [day('اليوم', '12', on: true), day('الأحد', '13'), day('الاثنين', '14'), day('الثلاثاء', '15'), day('الأربعاء', '16'), day('الجمعة', '18', off: true)]),
-    gap(20),
-    Field(l, 'الاسم الكامل', value: 'علي حسين الربيعي'),
-    gap(14),
-    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-      Expanded(child: Field(l, 'العمر', value: '34')),
-      const SizedBox(width: 14),
-      Expanded(flex: 2, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [if (l.kind != Kind.afia) _label(l, 'الجنس'), Seg(l, const ['ذكر', 'أنثى'])])),
-    ]),
-    gap(14),
-    Field(l, 'رقم الهاتف', hint: '07XX XXX XXXX', icon: Ph.phone),
-    gap(14),
-    Field(l, 'سبب الزيارة', hint: 'مثال: ألم بالمعدة من يومين', lines: 2),
-    gap(14),
-    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      ic(l, Ph.info, size: 17, color: l.ink3),
-      const SizedBox(width: 8),
-      Expanded(child: Text('رقم دورك يطلع بعد التأكيد. الدفع عند الاستقبال.', style: l.b(12.5, FontWeight.w400, l.ink3, 1.4))),
-    ]),
-  ]);
+  @override
+  Widget build(BuildContext context) {
+    final l = lk(context), app = AppScope.of(context), door = l.kind == Kind.door;
+    Widget day(int i, String d, String n, {bool off = false}) {
+      final on = app.day == i, fg = on ? l.onPrimary : (off ? l.ink3 : l.ink), shape = ctlShape(l, door: 13, abbasi: 10);
+      return Expanded(
+          child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: Press(
+                  key: ValueKey('day$i'),
+                  onTap: off ? null : () => app.set(() => app.day = i),
+                  shape: shape,
+                  scale: .92,
+                  child: Glass(
+                      shape: shape,
+                      fill: on ? l.primary : null,
+                      thin: !on,
+                      shadow: on,
+                      child: SizedBox(
+                          height: 68,
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            Text(d, style: l.b(11.5, FontWeight.w500, fg, 1.2)),
+                            Text(n, style: l.h(20, door ? FontWeight.w900 : FontWeight.w700, fg, 1.25)),
+                          ]))))));
+    }
+
+    return Stack(children: [
+      ListView(physics: _bounce, padding: const EdgeInsetsDirectional.fromSTEB(_side, _top, _side, 130), children: [
+        _topBar(context, 'حجز دور'),
+        gap(14),
+        Stagger(
+            0,
+            child: Row(children: [
+              const IconBox(Ph.stethoscope, size: 46),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('عيادة د. نور العبيدي', style: l.h(15.5, door ? FontWeight.w800 : FontWeight.w700, l.ink, 1.35)),
+                Text('باطنية · الكرادة · سعر الكشف 25,000 د.ع', style: l.b(12.5, FontWeight.w400, l.ink2, 1.4)),
+              ])),
+            ])),
+        gap(20),
+        Stagger(
+            1,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _label(l, 'اليوم'),
+              Row(children: [day(0, 'اليوم', '12'), day(1, 'الأحد', '13'), day(2, 'الاثنين', '14'), day(3, 'الثلاثاء', '15'), day(4, 'الأربعاء', '16'), day(5, 'الجمعة', '18', off: true)]),
+            ])),
+        gap(18),
+        const Stagger(2, child: Field('الاسم الكامل', value: 'علي حسين الربيعي')),
+        gap(12),
+        Stagger(
+            3,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              const Expanded(child: Field('العمر', value: '34')),
+              const SizedBox(width: 12),
+              Expanded(flex: 2, child: Seg(const ['ذكر', 'أنثى'], index: gender, onChanged: (i) => setState(() => gender = i))),
+            ])),
+        gap(12),
+        const Stagger(4, child: Field('رقم الهاتف', hint: '07XX XXX XXXX', icon: Ph.phone)),
+        gap(12),
+        const Stagger(5, child: Field('سبب الزيارة', hint: 'مثال: ألم بالمعدة من يومين', lines: 2)),
+        gap(12),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ic(l, Ph.info, size: 17, color: l.ink3),
+          const SizedBox(width: 8),
+          Expanded(child: Text('رقم دورك يطلع بعد التأكيد. الدفع عند الاستقبال.', style: l.b(12.5, FontWeight.w400, l.ink3, 1.4))),
+        ]),
+      ]),
+      Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: _bottomBar(Btn(app.busy ? 'لحظة…' : 'أكّد الحجز وخذ رقمك', key: const ValueKey('confirm'), icon: Ph.ticket, full: true, busy: app.busy, onTap: () {
+            // كتابة تنتظر الخادم: الزرّ يبقى مشغولاً حتى يعود الجواب، ثم إلى «حجوزاتي»
+            app.set(() => app.busy = true);
+            final nav = Navigator.of(context);
+            _t = Timer(const Duration(milliseconds: 1100), () {
+              app.set(() {
+                app.busy = false;
+                app.tab = 1;
+              });
+              nav.popUntil((r) => r.isFirst);
+            });
+          }))),
+    ]);
+  }
 }
 
 // ---------------------------------------------------------------- 5) حجوزاتي
-Widget bookings(Look l) {
-  Widget no(String n, bool live) {
-    final fill = live ? (l.kind == Kind.door ? l.accent : l.primary) : l.surface2;
-    final fg = live ? (l.kind == Kind.door ? l.onAccent : l.onPrimary) : l.ink2;
-    final t = Text(n, style: l.h(l.kind == Kind.door ? 28 : 21, l.kind == Kind.door ? FontWeight.w900 : FontWeight.w700, fg, 1.15));
-    return switch (l.kind) {
-      Kind.door => Container(
-          width: 76,
-          color: fill,
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('الدور', style: l.b(11, FontWeight.w600, fg, 1.2)), t])),
-      Kind.abbasi => Star(size: 58, color: fill, child: t),
-      Kind.afia => Container(
-          width: 56,
-          height: 56,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(borderRadius: leaf(26), color: live ? l.tint : l.surface2),
-          child: Text(n, style: l.h(21, FontWeight.w800, live ? l.primary : l.ink2, 1.1))),
-    };
-  }
+class Bookings extends StatefulWidget {
+  const Bookings({super.key});
+  @override
+  State<Bookings> createState() => _BookingsState();
+}
 
-  Widget card(String n, String place, String when, String st, Color c, {bool live = false, String? cta}) {
-    final text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Expanded(child: Text(place, style: l.h(15, l.kind == Kind.door ? FontWeight.w800 : FontWeight.w700, l.ink, 1.4))),
-        StatusTag(l, st, c),
-      ]),
-      Text(when, style: l.b(13, FontWeight.w400, l.ink2, 1.5)),
-      if (cta != null) ...[const SizedBox(height: 10), Align(alignment: AlignmentDirectional.centerStart, child: Btn(l, cta, icon: Ph.ticket, height: 40))],
+class _BookingsState extends State<Bookings> {
+  int seg = 0;
+  @override
+  Widget build(BuildContext context) {
+    final l = lk(context), door = l.kind == Kind.door, app = AppScope.of(context);
+    Widget no(String n, bool live) {
+      final fg = live ? (door ? l.onAccent : l.onPrimary) : l.ink2;
+      final t = Text(n, style: l.h(door ? 28 : 21, door ? FontWeight.w900 : FontWeight.w700, fg, 1.15));
+      if (door) {
+        return Container(width: 76, color: live ? l.accent : l.ink.withValues(alpha: .07), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('الدور', style: l.b(11, FontWeight.w600, fg, 1.2)), t]));
+      }
+      return SizedBox.square(dimension: 60, child: Glass(shape: const StarBorder8(), fill: live ? l.primary : l.ink.withValues(alpha: .10), shadow: live, child: Center(child: t)));
+    }
+
+    Widget card(int i, String n, String place, String when, String st, Color c, {bool live = false, String? cta}) {
+      final text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [Expanded(child: Text(place, style: l.h(15, door ? FontWeight.w800 : FontWeight.w700, l.ink, 1.4))), StatusTag(st, c)]),
+        Text(when, style: l.b(13, FontWeight.w400, l.ink2, 1.5)),
+        if (cta != null) ...[const SizedBox(height: 10), Align(alignment: AlignmentDirectional.centerStart, child: Btn(cta, icon: Ph.ticket, height: 40, onTap: () => app.set(() => app.tab = 0)))],
+      ]);
+      return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Stagger(i,
+              child: door
+                  ? Surface(
+                      onTap: () {},
+                      padding: EdgeInsets.zero,
+                      child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [no(n, live), Expanded(child: Padding(padding: const EdgeInsets.all(14), child: text))])))
+                  : Surface(onTap: () {}, padding: const EdgeInsets.all(14), child: Row(children: [no(n, live), const SizedBox(width: 14), Expanded(child: text)]))));
+    }
+
+    final liveC = door ? l.ink : l.primary;
+    return ListView(physics: _bounce, padding: const EdgeInsetsDirectional.fromSTEB(_side, _top, _side, 24), children: [
+      Stagger(0, child: _title(l, 'حجوزاتي')),
+      gap(16),
+      Stagger(1, child: Seg(const ['القادمة', 'السابقة'], index: seg, onChanged: (i) => setState(() => seg = i))),
+      gap(18),
+      AnimatedSwitcher(
+          duration: const Duration(milliseconds: 240),
+          child: Column(
+              key: ValueKey(seg),
+              children: seg == 0
+                  ? [
+                      card(2, '14', 'عيادة د. نور العبيدي', 'اليوم · السبت 12 كانون الأول', 'حاجز', liveC, live: true, cta: 'تابع دورك'),
+                      card(3, '7', 'مختبر دجلة للتحاليل', 'الثلاثاء 15 كانون الأول · تحليل دم', 'حاجز', liveC, live: true),
+                    ]
+                  : [
+                      card(0, '5', 'عيادة د. سلام كريم', 'السبت 5 كانون الأول', 'انتهى', l.ok),
+                      card(1, '21', 'عيادة د. عمر حسن', 'الاثنين 30 تشرين الثاني', 'لم يحضر', l.bad),
+                      card(2, '9', 'عيادة د. هدى الجبوري', 'الأربعاء 18 تشرين الثاني', 'ملغى', l.ink3),
+                    ])),
+      if (seg == 0) ...[
+        gap(6),
+        Stagger(4, child: _label(l, 'السابقة')),
+        card(5, '5', 'عيادة د. سلام كريم', 'السبت 5 كانون الأول', 'انتهى', l.ok),
+        card(6, '21', 'عيادة د. عمر حسن', 'الاثنين 30 تشرين الثاني', 'لم يحضر', l.bad),
+      ],
     ]);
-    return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: l.kind == Kind.door
-            ? Container(
-                decoration: panelDeco(l),
-                clipBehavior: Clip.antiAlias,
-                child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [no(n, live), Expanded(child: Padding(padding: const EdgeInsets.all(14), child: text))])))
-            : Panel(l, padding: const EdgeInsets.all(14), child: Row(children: [no(n, live), const SizedBox(width: 14), Expanded(child: text)])));
   }
-
-  return frame(l, nav: 1, [
-    _title(l, 'حجوزاتي'),
-    gap(16),
-    Seg(l, const ['القادمة', 'السابقة']),
-    gap(18),
-    card('14', 'عيادة د. نور العبيدي', 'اليوم · السبت 12 كانون الأول', 'حاجز', l.kind == Kind.door ? l.ink : l.primary, live: true, cta: 'تابع دورك'),
-    card('7', 'مختبر دجلة للتحاليل', 'الثلاثاء 15 كانون الأول · تحليل دم', 'حاجز', l.kind == Kind.door ? l.ink : l.primary, live: true),
-    gap(6),
-    _label(l, 'السابقة'),
-    card('5', 'عيادة د. سلام كريم', 'السبت 5 كانون الأول', 'انتهى', l.ok),
-    card('21', 'عيادة د. عمر حسن', 'الاثنين 30 تشرين الثاني', 'لم يحضر', l.bad),
-    card('9', 'عيادة د. هدى الجبوري', 'الأربعاء 18 تشرين الثاني', 'ملغى', l.ink3),
-  ]);
 }
 
-// ---------------------------------------------------------------- 6) حسابي
-Widget account(Look l) {
-  Widget row(IconFn i, String t, {String? sub, String? value, Widget? trailing, Color? color, bool first = false}) {
-    final c = color ?? (l.kind == Kind.door ? l.ink : l.primary);
-    final lead = switch (l.kind) {
-      Kind.door => ic(l, i, size: 22, color: c),
-      Kind.abbasi => ic(l, i, size: 24, color: c),
-      Kind.afia => Container(width: 38, height: 38, decoration: BoxDecoration(color: color == null ? l.tint : c.withValues(alpha: .12), borderRadius: leaf(17)), child: Center(child: ic(l, i, size: 19, color: c))),
-    };
-    return Container(
-        constraints: const BoxConstraints(minHeight: 56),
-        decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: l.line))),
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        child: Row(children: [
-          lead,
-          const SizedBox(width: 14),
-          Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t, style: l.b(15, FontWeight.w600, color ?? l.ink, 1.35)),
-            if (sub != null) Text(sub, style: l.b(12.5, FontWeight.w400, l.ink3, 1.35)),
-          ])),
-          if (value != null) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: Text(value, style: l.b(14, FontWeight.w400, l.ink3, 1.3))),
-          trailing ?? ic(l, Ph.caretLeft, size: 16, color: l.ink3, style: IconStyle.bold),
-        ]));
+// ---------------------------------------------------------------- الرسائل — حالة فارغة مصمَّمة
+class Messages extends StatelessWidget {
+  const Messages({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final l = lk(context);
+    return ListView(physics: _bounce, padding: const EdgeInsetsDirectional.fromSTEB(_side, _top, _side, 24), children: [
+      Stagger(0, child: _title(l, 'الرسائل')),
+      gap(90),
+      Stagger(1, child: Center(child: IconBox(Ph.chatsCircle, size: 84))),
+      gap(18),
+      Stagger(2, child: Center(child: Text('لا رسائل بعد', style: l.h(19, FontWeight.w700, l.ink, 1.3)))),
+      gap(6),
+      Stagger(3, child: Center(child: Text('راسل استقبال أي عيادة أو مختبر من صفحته.', style: l.b(14, FontWeight.w400, l.ink2, 1.5)))),
+      gap(20),
+      Stagger(4, child: Center(child: Btn('تصفّح الأماكن', icon: Ph.magnifyingGlass, primary: false, height: 46, onTap: () => _push(context, const PlacesPage())))),
+    ]);
   }
-
-  Widget group(List<Widget> rows) => Padding(padding: const EdgeInsets.only(bottom: 14), child: Panel(l, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2), child: Column(children: rows)));
-  return frame(l, nav: 3, [
-    _title(l, 'حسابي'),
-    gap(14),
-    Panel(l,
-        child: Row(children: [
-          switch (l.kind) {
-            Kind.door => Container(width: 58, height: 58, alignment: Alignment.center, decoration: BoxDecoration(color: l.accent, borderRadius: BorderRadius.circular(12)), child: Text('ع', style: l.h(24, FontWeight.w900, l.onAccent, 1.1))),
-            Kind.abbasi => Star(size: 62, color: l.primary, child: Text('ع', style: l.h(22, FontWeight.w700, l.onPrimary, 1.3))),
-            Kind.afia => Container(width: 58, height: 58, alignment: Alignment.center, decoration: BoxDecoration(color: l.tint, borderRadius: leaf(27)), child: Text('ع', style: l.h(24, FontWeight.w800, l.primary, 1.1))),
-          },
-          const SizedBox(width: 14),
-          Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('علي حسين الربيعي', style: l.h(17, l.kind == Kind.door ? FontWeight.w800 : FontWeight.w700, l.ink, 1.4)),
-            Text('بغداد · 34 سنة', style: l.b(13, FontWeight.w400, l.ink2, 1.4)),
-          ])),
-          ic(l, Ph.pencilSimple, size: 20, color: l.ink3),
-        ])),
-    gap(14),
-    group([
-      row(Ph.heartbeat, 'معلوماتي الصحية', sub: 'أمراض مزمنة، حساسية، أدوية دائمة', first: true),
-      row(Ph.eye, 'من فتح ملفي', sub: 'سجلّ كل من اطّلع ومتى'),
-    ]),
-    group([
-      row(Ph.globe, 'اللغة', value: 'العربية', first: true),
-      row(Ph.moon, 'المظهر', value: 'تلقائي'),
-      row(Ph.bell, 'الإشعارات', trailing: Toggle(l)),
-    ]),
-    group([
-      row(Ph.question, 'المساعدة', first: true),
-      row(Ph.shieldCheck, 'الخصوصية'),
-      row(Ph.trash, 'حذف الحساب وبياناتي', color: l.bad),
-    ]),
-    Center(child: Text('Clinic IQ · كلينك آي كيو', style: l.b(12.5, FontWeight.w500, l.ink3, 1.4))),
-    Center(child: Text('© GOOGA', textDirection: TextDirection.ltr, style: l.b(12, FontWeight.w400, l.ink3, 1.4))),
-  ]);
 }
 
-final screens = <String, Widget Function(Look)>{'home': home, 'places': placesList, 'place': placePage, 'book': book, 'bookings': bookings, 'account': account};
+// ---------------------------------------------------------------- 6) حسابي — المظهر يتبدّل بانتقال حيّ
+class Account extends StatelessWidget {
+  const Account({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final l = lk(context), app = AppScope.of(context), door = l.kind == Kind.door;
+    Widget row(Ico i, String t, {String? sub, String? value, Widget? trailing, Color? color, bool first = false, VoidCallback? onTap, Key? key}) {
+      final c = color ?? (door ? l.ink : l.primary);
+      return Press(
+          key: key,
+          onTap: onTap ?? () {},
+          scale: .985,
+          child: Container(
+              constraints: const BoxConstraints(minHeight: 56),
+              decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: l.line))),
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              child: Row(children: [
+                ic(l, i, size: door ? 22 : 24, color: c),
+                const SizedBox(width: 14),
+                Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t, style: l.b(15, FontWeight.w600, color ?? l.ink, 1.35)),
+                  if (sub != null) Text(sub, style: l.b(12.5, FontWeight.w400, l.ink3, 1.35)),
+                ])),
+                if (value != null) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: Roll(value, l.b(14, FontWeight.w400, l.ink3, 1.3))),
+                trailing ?? ic(l, Ph.caretLeft, size: 16, color: l.ink3, style: IconStyle.bold),
+              ])));
+    }
+
+    Widget group(int i, List<Widget> rows) =>
+        Padding(padding: const EdgeInsets.only(bottom: 14), child: Stagger(i, child: Surface(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2), child: Column(children: rows))));
+    return ListView(physics: _bounce, padding: const EdgeInsetsDirectional.fromSTEB(_side, _top, _side, 24), children: [
+      Stagger(0, child: _title(l, 'حسابي')),
+      gap(14),
+      Stagger(
+          1,
+          child: Surface(
+              onTap: () {},
+              child: Row(children: [
+                SizedBox.square(
+                    dimension: 60,
+                    child: Glass(
+                        shape: door ? const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))) : const StarBorder8(),
+                        fill: door ? l.accent : l.primary,
+                        child: Center(child: Text('ع', style: l.h(door ? 24 : 21, door ? FontWeight.w900 : FontWeight.w700, door ? l.onAccent : l.onPrimary, 1.2))))),
+                const SizedBox(width: 14),
+                Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('علي حسين الربيعي', style: l.h(17, door ? FontWeight.w800 : FontWeight.w700, l.ink, 1.4)),
+                  Text('بغداد · 34 سنة', style: l.b(13, FontWeight.w400, l.ink2, 1.4)),
+                ])),
+                ic(l, Ph.pencilSimple, size: 20, color: l.ink3),
+              ]))),
+      gap(14),
+      group(2, [
+        row(Ph.heartbeat, 'معلوماتي الصحية', sub: 'أمراض مزمنة، حساسية، أدوية دائمة', first: true),
+        row(Ph.eye, 'من فتح ملفي', sub: 'سجلّ كل من اطّلع ومتى'),
+      ]),
+      group(3, [
+        row(Ph.globe, 'اللغة', value: 'العربية', first: true),
+        row(Ph.moon, 'المظهر', value: app.dark ? 'داكن' : 'فاتح', onTap: app.toggleDark, key: const ValueKey('theme')),
+        row(Ph.bell, 'الإشعارات', trailing: Toggle(on: app.notif), onTap: () => app.set(() => app.notif = !app.notif), key: const ValueKey('notif')),
+      ]),
+      group(4, [
+        row(Ph.question, 'المساعدة', first: true),
+        row(Ph.shieldCheck, 'الخصوصية'),
+        row(Ph.trash, 'حذف الحساب وبياناتي', color: l.bad),
+      ]),
+      Center(child: Text('Clinic IQ · كلينك آي كيو', style: l.b(12.5, FontWeight.w500, l.ink3, 1.4))),
+      Center(child: Text('© GOOGA', textDirection: TextDirection.ltr, style: l.b(12, FontWeight.w400, l.ink3, 1.4))),
+    ]);
+  }
+}

@@ -4,21 +4,17 @@ const [shots, nm, dest] = process.argv.slice(2).map(p => path.resolve(p))
 const { chromium } = createRequire(import.meta.url)('playwright')
 const SHOTS = [['home', 'الرئيسية — بطاقة الدور'], ['places', 'المحافظة وقائمة الأماكن'], ['place', 'صفحة المكان'], ['book', 'الحجز'], ['bookings', 'حجوزاتي'], ['account', 'حسابي']]
 const DIRS = [
-  { k: 'abbasi', n: '١', name: 'عبّاسي', idea: 'طابوق بغداد ونجمته الثمانية — دافئ ومصنوع باليد.',
-    traits: ['الخلفية: شبكة نجوم خفيفة ورأس طابوقي', 'البطاقة: كريمية بظلّ دافئ، الصور داخل قوس مدبَّب', 'الأزرار والشرائح: زوايا مقطوعة', 'الشريط: عائم داكن، التبويب الفعّال داخل نجمة', 'الخط: Noto Kufi Arabic للعناوين + Noto Sans Arabic', 'الأيقونات: طبقتان بلون واحد'],
-    sw: ['#A84C16', '#C99A2E', '#2B1E16', '#F5EFE6', '#17100B'],
-    icon: '<rect width="92" height="92" fill="#A84C16"/><g fill="#FFF8F0"><rect x="22" y="22" width="48" height="48"/><rect x="22" y="22" width="48" height="48" transform="rotate(45 46 46)"/></g><path d="M41 31h10v10h10v10H51v10H41V51H31V41h10z" fill="#A84C16"/>' },
-  { k: 'door', n: '٢', name: 'الدور', idea: 'وصل الدور ولوحة «الرقم الحالي» — مسطّح، جريء، الرقم هو البطل.',
-    traits: ['الخلفية: ورق مسطّح بلا زخرفة', 'البطاقة: حدّ رفيع بلا ظلّ، وبطاقة الدور وصل مثقوب', 'الأزرار: مستطيلة حبرية؛ الحقول خطّ سفلي', 'الشريط: ملتصق بالحافّة، خطّ كهرماني فوق الفعّال', 'الخط: Vazirmatn بأوزان ثقيلة للأرقام', 'الأيقونات: خطّ سميك بلون الحبر'],
-    sw: ['#14193A', '#FFB000', '#F4F2EC', '#FFFFFF', '#0B0E1E'],
+  { k: 'door', n: '١', name: 'الدور', idea: 'وصل الدور ولوحة «الرقم الحالي» — كحلي وكهرماني. الخلفية: موجٌ يمشي عليه ضوء (الدور يتقدّم).',
+    traits: ['الزجاج: ضباب خلفية على بطاقة الدور والأشرطة؛ بطاقات القوائم زجاج كثيف بلا ضباب', 'بطاقة الدور: وصل كهرماني مثقوب، الرقم 108 والعدّاد يتبدّل حيّاً', 'الأزرار: مستطيلة حبرية؛ الفواصل منقّطة', 'الشريط: ملتصق، خطّ كهرماني ينزلق بنبضة', 'الخط: Vazirmatn حتى 900', 'الأيقونات: خطّ سميك بلون واحد'],
+    sw: ['#14193A', '#FFB000', '#6C7BFF', '#EFF2FA', '#0B0E20'],
     icon: '<rect width="92" height="92" fill="#14193A"/><path d="M18 26h56a4 4 0 0 1 4 4v9a7 7 0 0 0 0 14v9a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4v-9a7 7 0 0 0 0-14v-9a4 4 0 0 1 4-4z" fill="#FFB000"/><text x="46" y="56" text-anchor="middle" font-family="Arial" font-weight="900" font-size="28" fill="#14193A">IQ</text>' },
-  { k: 'afia', n: '٣', name: 'عافية', idea: 'ورقة خضراء — هادئ، ناعم، كثير الفراغ.',
-    traits: ['الخلفية: وهج أخضر ناعم', 'البطاقة: بيضاء بشكل «الورقة» (زاويتان كبيرتان وزاويتان صغيرتان) وظلّ واسع', 'الأزرار والشرائح: بشكل الورقة نفسه', 'الشريط: ورقة بيضاء ملتصقة، الفعّال حبّة فيها الاسم', 'الخط: Zain', 'الأيقونات: خطّ رفيع أخضر'],
-    sw: ['#15733D', '#DDF0E4', '#14231C', '#F3F8F4', '#0A130E'],
-    icon: '<rect width="92" height="92" fill="#15733D"/><g fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"><path d="M46 25v42M25 46h42"/></g><circle cx="46" cy="46" r="5" fill="#15733D"/>' },
+  { k: 'abbasi', n: '٢', name: 'عبّاسي', idea: 'طابوق بغداد ونجمته الثمانية — دافئ. الخلفية: شبكة نجوم يمرّ عليها مصباح.',
+    traits: ['الزجاج: ضباب خلفية على بطاقة الدور والأشرطة؛ بطاقات القوائم زجاج كثيف بلا ضباب', 'بطاقة الدور: الرقم داخل نجمة ثمانية زجاجية', 'الأزرار والشرائح: زوايا مقطوعة؛ الصور داخل قوس مدبَّب', 'الشريط: عائم داكن، نجمة تنزلق إلى التبويب الفعّال', 'الخط: Noto Kufi Arabic + Noto Sans Arabic', 'الأيقونات: طبقتان بلون واحد'],
+    sw: ['#A84C16', '#C99A2E', '#2B1E16', '#F8F0E5', '#1B120B'],
+    icon: '<rect width="92" height="92" fill="#A84C16"/><g fill="#FFF8F0"><rect x="22" y="22" width="48" height="48"/><rect x="22" y="22" width="48" height="48" transform="rotate(45 46 46)"/></g><path d="M41 31h10v10h10v10H51v10H41V51H31V41h10z" fill="#A84C16"/>' },
 ]
 const face = w => `@font-face{font-family:B;font-weight:${w};src:url(file://${nm}/@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-${w}-normal.woff2)}@font-face{font-family:B;font-weight:${w};unicode-range:U+0-24F;src:url(file://${nm}/@fontsource/noto-sans-arabic/files/noto-sans-arabic-latin-${w}-normal.woff2)}`
-const row = (d, mode, label) => `<h3>${label}</h3><div class="row">${SHOTS.map(([f, cap]) => `<figure><img src="file://${shots}/${d.k}-${f}-${mode}.png"><figcaption>${cap}</figcaption></figure>`).join('')}</div>`
+const row = (d, mode, label) => `<h3>${label}</h3><div class="row">${SHOTS.map(([f, cap]) => `<figure><img src="file://${shots}/${d.k}-${mode}-${f}.png"><figcaption>${cap}</figcaption></figure>`).join('')}</div>`
 const html = `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><style>${face(400)}${face(700)}
 *{box-sizing:border-box;margin:0}body{font-family:B;background:#fff;color:#14181d;width:2080px}
 section{padding:44px 40px 36px}header{display:flex;align-items:flex-start;gap:26px;margin-bottom:6px}
@@ -33,5 +29,5 @@ ${DIRS.map((d, i) => `<section id="d${i + 1}"><header><svg viewBox="0 0 92 92">$
 fs.writeFileSync(`${shots}/board.html`, html)
 const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 2080, height: 1000 }, deviceScaleFactor: 1.5 })
 await p.goto(`file://${shots}/board.html`); await p.evaluate(() => document.fonts.ready)
-for (const i of [1, 2, 3]) await p.locator('#d' + i).screenshot({ path: `${dest}/direction-${i}.jpg`, type: 'jpeg', quality: 88 })
+for (const i of [1, 2]) await p.locator('#d' + i).screenshot({ path: `${dest}/direction-${i}.jpg`, type: 'jpeg', quality: 88 })
 await b.close()
