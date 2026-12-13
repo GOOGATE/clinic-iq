@@ -207,6 +207,7 @@ html.dark .lg.a { background: var(--ink2); } html.dark .dn.a { stroke: var(--ink
 /* ------------------------------------------------ الطباعة (PDF عبر حوار المتصفّح) */
 #print-root { display: none; }
 @media print {
+  :root, html.dark { color-scheme: light; }   /* الورقة بيضاء ولو كانت اللوحة داكنة */
   body.printing { background: #fff; overflow: visible; height: auto; } body.printing > :not(#print-root) { display: none !important; }
   body.printing #print-root { display: block; color: #14193A; font-size: 11pt; } #print-root * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

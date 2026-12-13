@@ -83,8 +83,8 @@ function rpModel(kind, r, { m, pm, pays, prevPays, g }) {
     const donut = C(t('chPay'), t('rpAtDesk'), chDonut(METHODS.map((k, i) => ({ label: t('pm.' + k), v: m.byMethod[k], cls: 'abc'[i] })), `<b class="num">${fmt(c.income / 1000)}</b><small>${t('chPayC')}</small>`), 1);
     M.rows = [n > 1 ? [C(t('rpChInc'), t('rpChIncS'), chCols(s.map((x, i) => ({ label: lbl[i], v: x.income })), { h: 230, money: true, cls: 'money' })), donut] : [donut]];
     M.days = { head: [hDay, [t('kInc'), 'm'], hDone, hBook], rows: s.map(x => [x.day, x.income, x.done, x.bookings]) };
-    M.govs = { head: [hGov, [t('kInc'), 'm'], [t('rpCShare'), 'p'], hDone], rows: govs.sort(by('income')).map(([id, x]) => [govName(id), x.income, pct(x.income, c.income), x.done]) };
-    M.places = { head: [hPl, hGov, [t('kInc'), 'm'], hDone], rows: places.sort(by('income')).map(([q, x]) => [q.name, govName(q.gov), x.income, x.done]) };
+    M.govs = { head: [hGov, [t('kInc'), 'm'], [t('rpCShare'), 'p'], hDone], rows: govs.filter(e => e[1].income).sort(by('income')).map(([id, x]) => [govName(id), x.income, pct(x.income, c.income), x.done]) };
+    M.places = { head: [hPl, hGov, [t('kInc'), 'm'], hDone], rows: places.filter(e => e[1].income).sort(by('income')).map(([q, x]) => [q.name, govName(q.gov), x.income, x.done]) };
   } else if (kind === 'operational') {
     M.kpis = [K(t('kBook'), c.bookings, p.bookings, 'n', sp(x => x.bookings)), K(t('kShow'), att(c), att(p), 'p', sp(att)), K(t('rpNo'), c.no_show, p.no_show, 'n', null, false), K(t('rpCan'), c.cancelled, p.cancelled, 'n', null, false)];
     M.more = [[`${t('kBook')} — ${t('rpApp')}`, c.app, p.app], [`${t('kBook')} — ${t('rpDesk')}`, c.desk, p.desk]];

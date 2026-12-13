@@ -12,7 +12,7 @@
 .ch.solid .c0 { fill: var(--primary); }
 .ch .ch-ln.rp-prev { stroke: var(--ink3); stroke-width: 2; stroke-dasharray: 4 5; } .lg.rp-prev { background: var(--ink3); }
 /* رسم وحده في الصفّ يكبر مع العرض: نصغّر نصّه وخطّه ليبقى بمقاس جيرانه */
-.rp-solo .ch-ax { font-size: 8px; } .rp-solo .ch-ln { stroke-width: 1.8; } .rp-solo .ch .ch-ln.rp-prev { stroke-width: 1.4; }
+.rp-solo .donut, .rp-solo .hbars { max-width: 480px; } .rp-solo .ch-ax { font-size: 8px; } .rp-solo .ch-ln { stroke-width: 1.8; } .rp-solo .ch .ch-ln.rp-prev { stroke-width: 1.4; }
 html.dark [data-page="reports"] .legend.row .lg.a { background: var(--primary); }
 /* أرقام المحور في RTL: الأساس يرسيها بـstart فتدخل فوق الأعمدة؛ هنا تخرج إلى الهامش */
 [dir=rtl] [data-page="reports"] .ch-ax[text-anchor="start"], [dir=rtl] #print-root .ch-ax[text-anchor="start"] { text-anchor: end; }
