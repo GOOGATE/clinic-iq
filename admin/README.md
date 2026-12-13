@@ -26,6 +26,9 @@ python3 -m http.server 8080 -d site   # ثم افتح http://localhost:8080
 | `src/icons.g.js` | مولَّد: `node tools/icons.mjs` بعد استعمال أيقونة جديدة |
 | `vendor/` | morphdom 2.7.4 (MIT) — المكتبة الوحيدة وقت التشغيل |
 
+**نسخة عرض:** `DEMO = true` في `src/data.js` (دخول شكلي، بيانات مختلَقة). `node tools/build.mjs --release` يرفض البناء ما دامت في الكود. ما يجب أن يفرضه الخادم عند الربط: `docs/claude/topics/admin.md` §4.
+morphdom sha256: `7de128d61778142f65dcd7ee02d6f2a2a2dfa086bf508d3083de4b42ebe464cc`.
+
 ## قواعد الكتابة (لمن يضيف شاشة)
 1. الشاشة دالّة تُرجع HTML نصّاً: `PAGES.x = () => head(...) + ...`. لا تلمس الـDOM في الرسم.
 2. **كل نصّ يُرسم يمرّ بـ`esc()`** (أسماء، ملاحظات، بحث…). لا استثناء.

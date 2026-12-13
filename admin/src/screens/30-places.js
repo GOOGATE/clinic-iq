@@ -5,7 +5,7 @@
 Object.assign(T, {
   plSub: ['{0} active of {1} · switched-off places are hidden from the app at once', '{0} نشطة من {1} · المكان المطفأ يختفي من التطبيق فوراً'], plAdd: ['Add a place', 'أضف مكاناً'], plSearch: ['Search by name, doctor, area or phone', 'ابحث بالاسم أو الطبيب أو المنطقة أو الهاتف'],
   plAllT: ['All types', 'كل الأنواع'], plAllG: ['All governorates', 'كل المحافظات'], plAllS: ['All specialties', 'كل التخصّصات'], plAllOn: ['Active and off', 'النشطة والمطفأة'], plOn: ['Active', 'نشطة'], plOff: ['Switched off', 'مطفأة'],
-  cPlace: ['Place', 'المكان'], cKind: ['Type', 'النوع'], cWhere: ['Location', 'الموقع'], cPhone: ['Phone', 'الهاتف'], cFee: ['Fee', 'الكشف'], cRate: ['Rating', 'التقييم'], cMonth: ['30-day bookings', 'حجوزات 30 يوماً'], plMore: ['+{0} more', '+{0} أخرى'], cState: ['In the app', 'في التطبيق'], cActs: ['Actions', 'إجراءات'],
+  cPlace: ['Place', 'المكان'], cKind: ['Type', 'النوع'], cWhere: ['Location', 'الموقع'], cPhone: ['Phone', 'الهاتف'], cFee: ['Fee', 'الكشف'], cRate: ['Rating', 'التقييم'], cMonth: ['Bookings, 30 d', 'حجوزات الشهر'], plMore: ['+{0} more', '+{0} أخرى'], cState: ['Shown', 'ظاهر'], cActs: ['Actions', 'إجراءات'],
   feeLab: ['Per test', 'حسب التحليل'], plShown: ['Shown', 'ظاهر'], plHidden: ['Hidden', 'مخفيّ'], plAccounts: ['Accounts', 'الحسابات'],
   plOffQ: ['Switch off “{0}”?', 'تطفئ «{0}»؟'], plOffP: ['It disappears from the app at once and takes no new bookings. Existing bookings stay.', 'يختفي من التطبيق فوراً ولا يقبل حجزاً جديداً. الحجوزات القائمة تبقى.'], plOffOk: ['Switch off', 'أطفئ المكان'], plOffed: ['Switched off — hidden from the app', 'أُطفئ — اختفى من التطبيق'],
   plOnQ: ['Switch “{0}” back on?', 'تشغّل «{0}» من جديد؟'], plOnP: ['It shows in the app again and takes bookings.', 'يظهر في التطبيق من جديد ويقبل الحجوزات.'], plOnOk: ['Switch on', 'شغّل المكان'], plOned: ['Switched on — visible in the app', 'شُغّل — ظاهر في التطبيق'],
@@ -41,7 +41,7 @@ const PLACES_TB = () => ({
     { h: t('cFee'), sort: 'fee', cls: 'nowrap', cell: p => (p.fee == null ? `<span class="sub">${t('feeLab')}</span>` : iqd(p.fee)), x: p => p.fee ?? '' },
     { h: t('cRate'), sort: 'rate', cls: 'nowrap', cell: p => stars(p.rate, p.votes), x: p => p.rate },
     { h: t('cMonth'), sort: 'month', cls: 'end', cell: p => `<b class="num">${fmt(p.month)}</b>`, x: p => p.month },
-    { h: t('cState'), sort: 'on', cls: 'nowrap', cell: p => `<span class="sw-cell">${sw(p.on, 'placeToggle', `data-id="${esc(p.id)}"`, `${t('pfShow')} — ${p.name}`)}<small class="${p.on ? 'on' : ''}">${t(p.on ? 'plShown' : 'plHidden')}</small></span>`, x: p => t(p.on ? 'plOn' : 'plOff') },
+    { h: t('cState'), sort: 'on', cls: 'nowrap', cell: p => `<span class="sw-cell">${sw(p.on, 'placeToggle', `data-id="${esc(p.id)}"`, `${t('pfShow')} — ${p.name}`)}</span>`, x: p => t(p.on ? 'plOn' : 'plOff') },
     { h: t('cActs'), cls: 'acts', cell: p => btn('', { a: 'placeAccounts', kind: 'ghost', sm: true, ico: 'users-three', attrs: `data-id="${esc(p.id)}"`, title: `${t('plAccounts')} — ${p.name}` }) + btn('', { a: 'placeEdit', kind: 'ghost', sm: true, ico: 'pencil-simple', attrs: `data-id="${esc(p.id)}"`, title: `${t('edit')} — ${p.name}` }) },
   ],
 });
