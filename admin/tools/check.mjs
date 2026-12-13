@@ -38,7 +38,7 @@ await step('البحث والتصفية يغيّران النتائج ويعيد
 await step('الفرز يعكس الاتجاه', async () => { await pg.click('.th-sort[data-v=month]'); await idle(); const a = await rows().first().innerText(); await pg.click('.th-sort[data-v=month]'); await idle(); assert.notEqual(a, await rows().first().innerText()); });
 await step('إطفاء مكان يطلب سبباً ثم يخفيه', async () => {
   const sw = rows().first().locator('[role=switch]'); assert.equal(await sw.getAttribute('aria-checked'), 'true'); await sw.click(); await pg.waitForSelector('.cf');
-  assert.ok(await pg.locator('[data-a=confirmYes]').isDisabled()); await pg.fill('[data-in="confirm.reason"]', 'طلب صاحب المكان'); await pg.click('[data-a=confirmYes]'); await pg.waitForSelector('.toast'); await idle();
+  assert.equal(await pg.locator('[data-a=confirmYes]').getAttribute('aria-disabled'), 'true'); await pg.locator('[data-a=confirmYes]').click({ force: true }); assert.ok(await pg.locator('.cf').count(), 'زرّ معطَّل نفّذ الفعل'); await pg.fill('[data-in="confirm.reason"]', 'طلب صاحب المكان'); await pg.click('[data-a=confirmYes]'); await pg.waitForSelector('.toast'); await idle();
   await pg.selectOption('[data-in="tb.places.filters.on"]', 'false'); await idle(); assert.ok(await rows().count() > 0); await pg.click('[data-a=tbClear]'); await idle();
 });
 await step('نموذج المكان: الحفظ الفارغ يؤشّر الحقول، والتركيز محبوس داخل النافذة', async () => {
@@ -65,6 +65,12 @@ console.log('اللغة والسمة');
 await step('التبديل إلى الإنجليزية يقلب الاتجاه والأرقام، والداكن يبدّل الألوان', async () => {
   await pg.click('.topline [data-a=lang]'); await idle(); assert.equal(await pg.getAttribute('html', 'dir'), 'ltr'); assert.ok(/\d/.test(await pg.locator('.tb-count').innerText()));
   await pg.click('.topline [data-a=theme]'); assert.ok(await pg.evaluate(() => document.documentElement.classList.contains('dark')));
+});
+await step('التركيز يعود إلى الزرّ الذي فتح النافذة بعد Esc، والحقول مسمّاة', async () => {
+  await pg.click('.side-nav [data-v=places]'); await idle(); await pg.focus('[data-a=placeNew]'); await pg.keyboard.press('Enter'); await pg.waitForSelector('.modal.lg');
+  const unnamed = await pg.evaluate(() => [...document.querySelectorAll('#ov input:not([type=file]), #ov select, #ov textarea')].filter(el => !el.labels?.length && !el.getAttribute('aria-label')).length); assert.equal(unnamed, 0);
+  await pg.keyboard.press('Escape'); await pg.waitForSelector('.modal', { state: 'detached' }); assert.equal(await pg.evaluate(() => document.activeElement?.dataset?.a), 'placeNew');
+  await pg.click('.su'); await pg.waitForSelector('.menu'); assert.ok(await pg.evaluate(() => !!document.activeElement.closest('.menu'))); await pg.keyboard.press('Escape');
 });
 await step('كل صفحات القائمة تفتح بلا خطأ', async () => { for (const a of await pg.locator('.side-nav .sn').all()) { await a.click(); await idle(); } });
 

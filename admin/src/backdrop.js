@@ -25,11 +25,14 @@
     const px = ((t * .018) % 1) * w; g.beginPath(); g.arc(px, yAt(px), 3.2, 0, 7); g.fillStyle = '#FFB000'; g.fill();
     g.beginPath(); g.arc(px, yAt(px), 7.5, 0, 7); g.fillStyle = 'rgba(255,176,0,.2)'; g.fill();
   }
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(location.search).has('still');
+  // ثابتة مع reduced-motion، أو إن أوقفها المستخدم من قائمة الحساب (WCAG 2.2.2)
+  const fixed = matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(location.search).has('still');
+  let still = fixed || S.motion === 'off';
   const loop = ms => { raf = requestAnimationFrame(loop); if (ms - last < 41) return; last = ms; draw(ms); };
   const start = () => { cancelAnimationFrame(raf); if (still || document.hidden) return draw(9000); raf = requestAnimationFrame(loop); };
   size(); start();
   addEventListener('resize', () => { size(); draw(still ? 9000 : performance.now()); });
   document.addEventListener('visibilitychange', start);
+  addEventListener('cq-motion', () => { still = fixed || S.motion === 'off'; start(); });
   new MutationObserver(() => still && draw(9000)).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 })();

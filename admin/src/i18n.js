@@ -6,7 +6,7 @@ const T = {
   // عامّ
   save: ['Save', 'حفظ'], cancel: ['Cancel', 'إلغاء'], confirm: ['Confirm', 'تأكيد'], close: ['Close', 'إغلاق'], retry: ['Try again', 'أعد المحاولة'], clear: ['Clear filters', 'امسح التصفية'],
   edit: ['Edit', 'تعديل'], add: ['Add', 'إضافة'], open: ['Open', 'فتح'], all: ['All', 'الكل'], yes: ['Yes', 'نعم'], no: ['No', 'لا'], search: ['Search', 'بحث'],
-  from: ['From', 'من'], to: ['To', 'إلى'], reason: ['Reason', 'السبب'], reasonPh: ['Write the reason (kept in the activity log)', 'اكتب السبب (يُحفظ في سجلّ النشاط)'],
+  from: ['From', 'من'], to: ['To', 'إلى'], reason: ['Reason', 'السبب'], reasonMin: ['At least 3 characters. The confirm button unlocks after that.', 'ثلاثة أحرف على الأقل، وبعدها يُفتح زرّ التأكيد.'], mMotion: ['Background motion', 'حركة الخلفية'], mOn: ['On', 'تعمل'], mOff: ['Still', 'ثابتة'], reasonPh: ['Write the reason (kept in the activity log)', 'اكتب السبب (يُحفظ في سجلّ النشاط)'],
   loading: ['Loading…', 'جارٍ التحميل…'], loadFail: ['Could not load', 'تعذّر التحميل'], loadFailP: ['Check the connection, then try again.', 'تأكّد من الاتصال ثم أعد المحاولة.'],
   nothing: ['Nothing here yet', 'لا شيء هنا بعد'], noMatch: ['No results match', 'لا نتائج مطابقة'], noMatchP: ['Change the search or clear the filters.', 'غيّر البحث أو امسح التصفية.'],
   showing: ['{0}–{1} of {2}', '{0}–{1} من {2}'], perPage: ['{0} rows', '{0} صفّاً'], rows: ['Rows per page', 'عدد الصفوف'], pages: ['Pages', 'الصفحات'], prev: ['Previous', 'السابق'], next: ['Next', 'التالي'],

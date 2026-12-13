@@ -13,7 +13,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const S = {
   lang: QS.get('lang') || store.get('lang', 'ar'),
   theme: QS.get('theme') || store.get('theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
-  fs: store.get('fs', '100'), digits: store.get('digits', 'auto'),
+  fs: store.get('fs', '100'), digits: store.get('digits', 'auto'), motion: store.get('motion', 'on'),
   authed: false, page: 'home',
   login: { step: 'phone', phone: '', code: '', err: '', busy: false, left: 0, show: false },
   modal: null, drawer: null, confirm: null, menu: null, palette: null,
@@ -67,16 +67,20 @@ const ic = (name, size = 20, cls = '', fill = false) => {
 const head = (title, sub = '', actions = '') => `<header class="page-head"><div><h1>${esc(title)}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="head-actions">${actions}</div>` : ''}</header>`;
 // زرّ: kind = primary | glass | ghost | danger
 const btn = (label, { a = '', kind = 'glass', ico = '', sm = false, attrs = '', dis = false, busy = false, title = '' } = {}) =>
-  `<button type="button" class="btn btn-${kind}${sm ? ' sm' : ''}${label ? '' : ' icon'}${busy ? ' busy' : ''}" ${a ? `data-a="${a}"` : ''} ${attrs} ${dis || busy ? 'disabled' : ''} ${title ? `title="${esc(title)}" aria-label="${esc(title)}"` : ''}>${busy ? '<i class="spin"></i>' : ico ? ic(ico, sm ? 16 : 18) : ''}${label ? `<span>${esc(label)}</span>` : ''}</button>`;
-const field = (lbl, inner, { req = false, err = '', hint = '', id = '' } = {}) =>
-  `<div class="field${err ? ' has-err' : ''}"><label ${id ? `for="${id}"` : ''}>${esc(lbl)}${req ? `<span class="req" aria-hidden="true">*</span>` : ''}</label>${inner}${err ? `<p class="err-msg" role="alert">${esc(err)}</p>` : hint ? `<p class="hint">${esc(hint)}</p>` : ''}</div>`;
+  `<button type="button" class="btn btn-${kind}${sm ? ' sm' : ''}${label ? '' : ' icon'}${busy ? ' busy' : ''}" ${a ? `data-a="${a}"` : ''} ${attrs} ${dis || busy ? 'aria-disabled="true"' : ''} ${title ? `title="${esc(title)}" aria-label="${esc(title)}"` : ''}>${busy ? '<i class="spin"></i>' : ico ? ic(ico, sm ? 16 : 18) : ''}${label ? `<span>${esc(label)}</span>` : ''}</button>`;
+// الحقل: التسمية تُربط بأول تحكّم في inner (بمعرّفه)، والخطأ يُربط به (aria-invalid + aria-describedby)، والإلزامي aria-required
+const field = (lbl, inner, { req = false, err = '', hint = '', id = '' } = {}) => {
+  const cid = id || (/<(?:input|select|textarea)\b[^>]*\bid="([^"]+)"/.exec(inner) || [])[1] || '', eid = cid ? `e-${cid}` : '';
+  if (cid && (err || req)) inner = inner.replace(/<(input|select|textarea)\b/, m => `${m}${req ? ' aria-required="true"' : ''}${err ? ` aria-invalid="true" aria-describedby="${eid}"` : ''}`);
+  return `<div class="field${err ? ' has-err' : ''}"><label ${cid ? `for="${cid}"` : ''}>${esc(lbl)}${req ? `<span class="req" aria-hidden="true">*</span>` : ''}</label>${inner}${err ? `<p class="err-msg" ${eid ? `id="${eid}"` : ''} role="alert">${esc(err)}</p>` : hint ? `<p class="hint">${esc(hint)}</p>` : ''}</div>`;
+};
 const inp = (path, { type = 'text', ph = '', attrs = '', cls = '', id = '' } = {}) =>
-  `<input class="input ${cls}" type="${type}" ${id ? `id="${id}"` : ''} data-in="${path}" data-k="${path}" value="${esc(getPath(S, path) ?? '')}" placeholder="${esc(ph)}" ${attrs}>`;
-const area = (path, { ph = '', rows = 4, attrs = '' } = {}) => `<textarea class="input" rows="${rows}" data-in="${path}" data-k="${path}" placeholder="${esc(ph)}" ${attrs}>${esc(getPath(S, path) ?? '')}</textarea>`;
+  `<input class="input ${cls}" type="${type}" ${/\bid=/.test(attrs) ? '' : `id="${id || 'i-' + path}"`} data-in="${path}" data-k="${path}" value="${esc(getPath(S, path) ?? '')}" placeholder="${esc(ph)}" ${attrs}>`;
+const area = (path, { ph = '', rows = 4, attrs = '' } = {}) => `<textarea class="input" rows="${rows}" ${/\bid=/.test(attrs) ? '' : `id="i-${path}"`} data-in="${path}" data-k="${path}" placeholder="${esc(ph)}" ${attrs}>${esc(getPath(S, path) ?? '')}</textarea>`;
 // قائمة: options = [[value, label], …]
 const sel = (path, options, { attrs = '', cls = '', all = '' } = {}) => {
   const cur = String(getPath(S, path) ?? '');
-  return `<select class="select ${cls}" data-in="${path}" data-k="${path}" ${attrs}>${all ? `<option value=""${cur === '' ? ' selected' : ''}>${esc(all)}</option>` : ''}${options.map(([v, l]) => `<option value="${esc(v)}"${String(v) === cur ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  return `<select class="select ${cls}" ${/\bid=/.test(attrs) ? '' : `id="i-${path}"`} data-in="${path}" data-k="${path}" ${attrs}>${all ? `<option value=""${cur === '' ? ' selected' : ''}>${esc(all)}</option>` : ''}${options.map(([v, l]) => `<option value="${esc(v)}"${String(v) === cur ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
 };
 const seg = (path, options, { cls = '', label = '' } = {}) => {
   const cur = String(getPath(S, path) ?? '');
@@ -169,20 +173,20 @@ function table(id, def) {
   if (c.err) body = `<tr class="tb-msg"><td colspan="${n}">${errBox('tbRetry', `data-id="${id}"`)}</td></tr>`;
   else if (!res) body = Array.from({ length: 8 }, (_, i) => `<tr class="tb-sk"><td colspan="${n}">${sk(`${92 - (i % 4) * 11}%`, 16)}</td></tr>`).join('');
   else if (!res.rows.length) body = `<tr class="tb-msg"><td colspan="${n}">${active ? empty('funnel-x', t('noMatch'), t('noMatchP'), btn(t('clear'), { a: 'tbClear', ico: 'x', attrs: `data-id="${id}"` })) : empty(def.empty?.[0] || 'tray', def.empty?.[1] || t('nothing'), def.empty?.[2] || '')}</td></tr>`;
-  else body = res.rows.map(r => `<tr ${def.rowA ? `class="row-a" tabindex="0" data-a="${def.rowA}" data-id="${esc(r.id)}"` : ''}>${def.cols.map(col => `<td class="${col.cls || ''}">${col.cell(r)}</td>`).join('')}</tr>`).join('');
+  else body = res.rows.map(r => `<tr ${def.rowA ? `class="row-a" data-a="${def.rowA}" data-id="${esc(r.id)}"` : ''}>${def.cols.map((col, ci) => `<td class="${col.cls || ''}">${def.rowA && !ci ? `<button type="button" class="row-btn" data-a="${def.rowA}" data-id="${esc(r.id)}">${col.cell(r)}</button>` : col.cell(r)}</td>`).join('')}</tr>`).join('');
   const total = res?.total ?? 0, pages = Math.max(1, Math.ceil(total / s.size)), a = (s.page - 1) * s.size + 1, b = Math.min(total, s.page * s.size);
   const nums = pages <= 7 ? Array.from({ length: pages }, (_, i) => i + 1) : [...new Set([1, 2, s.page - 1, s.page, s.page + 1, pages - 1, pages].filter(x => x >= 1 && x <= pages))].sort((x, y) => x - y);
   const pager = nums.map((x, i) => `${i && x - nums[i - 1] > 1 ? '<span class="dots">…</span>' : ''}<button type="button" class="${x === s.page ? 'on' : ''}" ${x === s.page ? 'aria-current="page"' : ''} data-a="tbPage" data-id="${id}" data-v="${x}"><span class="num">${fmt(x)}</span></button>`).join('');
   return `<section class="card tb${c.loading && res ? ' is-loading' : ''}" aria-label="${esc(def.title || '')}" aria-busy="${!!c.loading}">${bar}
     <div class="tb-wrap" data-sk="tb-${id}"><table class="tbl"><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>
-    <footer class="tb-foot"><span class="tb-count" aria-live="polite">${res ? (total ? t('showing', fmt(a), fmt(b), fmt(total)) : '') : t('loading')}</span><span class="grow"></span>
+    <footer class="tb-foot"><span class="tb-count" aria-live="polite">${res ? (total ? t('showing', fmt(a), fmt(b), fmt(total)) : t('noMatch')) : t('loading')}</span><span class="grow"></span>
       ${sel(`${p}.size`, [[10, t('perPage', fmt(10))], [25, t('perPage', fmt(25))], [50, t('perPage', fmt(50))], [100, t('perPage', fmt(100))]], { cls: 'sm', attrs: `aria-label="${esc(t('rows'))}"` })}
       <nav class="pager" aria-label="${esc(t('pages'))}"><button type="button" data-a="tbPage" data-id="${id}" data-v="${s.page - 1}" ${s.page <= 1 ? 'disabled' : ''} aria-label="${esc(t('prev'))}">${ic(ar() ? 'caret-right' : 'caret-left', 16)}</button>${pager}<button type="button" data-a="tbPage" data-id="${id}" data-v="${s.page + 1}" ${s.page >= pages ? 'disabled' : ''} aria-label="${esc(t('next'))}">${ic(ar() ? 'caret-left' : 'caret-right', 16)}</button></nav></footer></section>`;
 }
 Object.assign(A, {
   tbSort(d) { const s = S.tb[d.id]; if (s.sort === d.v) s.dir = s.dir === 'asc' ? 'desc' : 'asc'; else { s.sort = d.v; s.dir = 'asc'; } s.page = 1; render(); },
   tbPage(d) { S.tb[d.id].page = Math.max(1, +d.v); render(); },
-  tbClear(d) { Object.assign(S.tb[d.id], { q: '', filters: {}, from: '', to: '', page: 1 }); render(); },
+  tbClear(d) { Object.assign(S.tb[d.id], { q: '', filters: {}, from: '', to: '', page: 1 }); render(); document.querySelector(`[data-k="tb.${CSS.escape(d.id)}.q"]`)?.focus(); },
   tbRetry(d) { tbReload(d.id); },
   // التصدير: كل الصفوف المطابقة للتصفية الحالية (لا الصفحة الظاهرة وحدها)
   async tbExport(d) {
@@ -241,18 +245,18 @@ function Overlays() {
   if (S.drawer) { const d = DRAWERS[S.drawer.type](S.drawer); h += `<div class="overlay drawer-ov${FR.drawer ? ' anim' : ''}" data-ov="drawer"><aside class="drawer glass" role="dialog" aria-modal="true" aria-labelledby="dr-t"><header class="m-head"><div><h2 id="dr-t">${esc(d.title)}</h2>${d.sub ? `<p>${d.sub}</p>` : ''}</div>${btn('', { a: 'close', kind: 'ghost', ico: 'x', title: t('close') })}</header><div class="m-body" data-sk="drawer">${d.body}</div>${d.foot ? `<footer class="m-foot">${d.foot}</footer>` : ''}</aside></div>`; }
   if (S.modal) { const m = MODALS[S.modal.type](S.modal); h += `<div class="overlay${FR.modal && !S.confirm ? ' anim' : ''}" data-ov="modal"><section class="modal glass ${m.size || 'md'}" role="dialog" aria-modal="true" aria-labelledby="mo-t"><header class="m-head"><div><h2 id="mo-t">${esc(m.title)}</h2>${m.sub ? `<p>${m.sub}</p>` : ''}</div>${btn('', { a: 'close', kind: 'ghost', ico: 'x', title: t('close') })}</header><div class="m-body" data-sk="modal">${m.body}</div>${m.foot ? `<footer class="m-foot">${m.foot}</footer>` : ''}</section></div>`; }
   if (S.palette) h += Palette();
-  if (S.menu) h += Menu();
+  if (S.menu) h += `<div class="overlay menu-ov" data-ov="menu">${Menu()}</div>`;
   if (S.confirm) {
     const c = S.confirm, bad = c.why && c.reason.trim().length < 3;
-    h += `<div class="overlay${FR.modal ? ' anim' : ''}" data-ov="confirm"><section class="modal glass sm cf" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-b"><div class="cf-ico ${c.danger ? 'bad' : ''}">${ic(c.ico || (c.danger ? 'warning' : 'question'), 26)}</div><h2 id="cf-t">${esc(c.title)}</h2><div id="cf-b" class="cf-b">${c.body ? `<p>${esc(c.body)}</p>` : ''}${c.why ? field(t('reason'), inp('confirm.reason', { ph: t('reasonPh'), attrs: 'maxlength="140"' }), { req: true }) : ''}</div>
-      <footer class="m-foot">${btn(t('cancel'), { a: 'close', attrs: c.danger ? 'autofocus' : '' })}${btn(c.ok || t('confirm'), { a: 'confirmYes', kind: c.danger ? 'danger' : 'primary', dis: bad, busy: c.busy, attrs: c.danger ? '' : 'autofocus' })}</footer></section></div>`;
+    h += `<div class="overlay${FR.modal ? ' anim' : ''}" data-ov="confirm"><section class="modal glass sm cf" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-b"><div class="cf-ico ${c.danger ? 'bad' : ''}">${ic(c.ico || (c.danger ? 'warning' : 'question'), 26)}</div><h2 id="cf-t">${esc(c.title)}</h2><div id="cf-b" class="cf-b">${c.body ? `<p>${esc(c.body)}</p>` : ''}${c.why ? field(t('reason'), inp('confirm.reason', { ph: t('reasonPh'), attrs: 'maxlength="140" autofocus' }), { req: true, hint: t('reasonMin') }) : ''}</div>
+      <footer class="m-foot">${btn(t('cancel'), { a: 'close', attrs: c.danger && !c.why ? 'autofocus' : '' })}${btn(c.ok || t('confirm'), { a: 'confirmYes', kind: c.danger ? 'danger' : 'primary', dis: bad, busy: c.busy, attrs: c.danger || c.why ? '' : 'autofocus' })}</footer></section></div>`;
   }
   return h;
 }
 Object.assign(A, {
   close() { closeTop(); },
   async confirmYes() { const c = S.confirm; if (!c || c.busy) return; c.busy = true; render(); try { await c.fn?.(c.reason.trim()); } finally { if (S.confirm === c) S.confirm = null; render(); } },
-  set(d) { let v = d.v; if (d.num != null) v = +v; if (d.bool != null) v = v === 'true'; setPath(S, d.p, v); if (d.p.startsWith('f.') && S.modal) S.modal.dirty = true; if (['lang', 'theme', 'fs', 'digits'].includes(d.p)) store.set(d.p, v); if (d.p.startsWith('tb.')) S.tb[d.p.split('.')[1]].page = 1; render(); },
+  set(d) { let v = d.v; if (d.num != null) v = +v; if (d.bool != null) v = v === 'true'; setPath(S, d.p, v); if (d.p.startsWith('f.') && S.modal) S.modal.dirty = true; if (['lang', 'theme', 'fs', 'digits', 'motion'].includes(d.p)) store.set(d.p, v); if (d.p === 'motion') dispatchEvent(new Event('cq-motion')); if (d.p.startsWith('tb.')) S.tb[d.p.split('.')[1]].page = 1; render(); },
   go(d) { if (!Object.hasOwn(PAGES, d.v)) return; S.page = d.v; S.menu = S.palette = S.drawer = null; FR.page = 1; if (d.tab) setPath(S, d.tab, d.tv); render(); $('#main')?.focus({ preventScroll: true }); },
   theme() { S.theme = S.theme === 'dark' ? 'light' : 'dark'; store.set('theme', S.theme); render(); },
   lang() { S.lang = ar() ? 'en' : 'ar'; store.set('lang', S.lang); fresh(); render(); },
@@ -266,12 +270,15 @@ function morph(el, html) {
 }
 let rq = 0;
 const rerender = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; render(); }); };
+let hadOv = false, lastFocus = null;
+const ovOpen = () => !!(S.modal || S.drawer || S.confirm || S.palette || S.menu);
 function render() {
   const de = document.documentElement; de.lang = S.lang; de.dir = ar() ? 'rtl' : 'ltr'; de.classList.toggle('dark', S.theme === 'dark');
   de.style.setProperty('--fs', +S.fs / 100);
   document.body.classList.toggle('authed', S.authed);
   document.title = S.authed ? `${t('nav.' + S.page)} · ${t('brand')}` : t('brand');
   const act = document.activeElement, key = act?.dataset?.k, pos = [act?.selectionStart, act?.selectionEnd];
+  const ovNow = ovOpen(); if (ovNow && !hadOv) lastFocus = { el: act, sel: act?.dataset?.a ? `[data-a="${CSS.escape(act.dataset.a)}"]${act.dataset.id ? `[data-id="${CSS.escape(act.dataset.id)}"]` : ''}` : '' };
   const keep = {}; document.querySelectorAll('[data-sk],#main').forEach(el => { keep[el.dataset.sk || el.id] = [el.scrollTop, el.scrollLeft]; });
   morph($('#app'), S.authed ? Shell() : Login());
   morph($('#ov'), Overlays());
@@ -279,7 +286,10 @@ function render() {
   if (FR.page) $('#main') && ($('#main').scrollTop = 0);
   $('meta[name=theme-color]').content = S.theme === 'dark' ? '#0B0E20' : '#EFF2FA';
   if (key && !FR.modal && !FR.drawer) { const el = document.querySelector(`[data-k="${CSS.escape(key)}"]`); if (el && el !== document.activeElement) { el.focus({ preventScroll: true }); try { if (pos[0] != null) el.setSelectionRange(pos[0], pos[1]); } catch { /* حقل بلا تحديد (date/number) */ } } }
-  else if (FR.modal || FR.drawer || FR.pal) { const top = [...document.querySelectorAll('#ov .overlay')].pop(); (top?.querySelector('[autofocus]') || top?.querySelector('input:not([type=hidden]),select,textarea') || top?.querySelector('button'))?.focus({ preventScroll: true }); }
+  else if (FR.modal || FR.drawer || FR.pal || FR.menu) { const top = [...document.querySelectorAll('#ov .overlay')].pop(); (top?.querySelector('[autofocus]') || top?.querySelector('input:not([type=hidden]),select,textarea') || top?.querySelector('button'))?.focus({ preventScroll: true }); }
+  // أُغلقت آخر نافذة: التركيز يعود إلى الزرّ الذي فتحها (أو مثيله بعد إعادة الرسم)، وإلا إلى المحتوى
+  if (!ovNow && hadOv) { const el = lastFocus?.el?.isConnected ? lastFocus.el : lastFocus?.sel ? document.querySelector(lastFocus.sel) : null; (el || $('#main'))?.focus({ preventScroll: true }); }
+  hadOv = ovNow;
   AFTER.forEach(fn => fn()); FR = {};
 }
 
